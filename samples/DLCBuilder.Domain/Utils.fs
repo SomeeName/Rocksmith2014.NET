@@ -244,6 +244,16 @@ let moveSelected (dir: MoveDirection) (selectedIndex: int) (list: List<_>) =
         else
             list, selectedIndex
 
+/// Moves the selected arrangement up or down, but only inside its group.
+let moveSelectedArrangement (dir: MoveDirection) (selectedIndex: int) (arrangements: Arrangement list) =
+    let getGroup index = List.tryItem index arrangements |> Option.map Arrangement.getGroup
+    let movedArrangements, newIndex = moveSelected dir selectedIndex arrangements
+
+    if getGroup newIndex = getGroup selectedIndex then
+        movedArrangements, newIndex
+    else
+        arrangements, selectedIndex
+
 /// Converts the projects audio files to wav or ogg files.
 let convertProjectAudioFromWem (conv: AudioConversionType) (project: DLCProject) =
     let convert =

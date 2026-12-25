@@ -50,6 +50,26 @@ let tests =
             Expect.equal updated [ ] "Updated list is correct after three removes"
             Expect.equal index -1 "Updated index is correct three two remove"
 
+        testCase "Selected arrangement can only be moved inside its group" <| fun _ ->
+            let lead = Instrumental testLead
+            let bonus = Instrumental { testLead with Priority = ArrangementPriority.Bonus }
+            let extended = Instrumental { testLead with ExtendedStringCount = Some 7 }
+            let initial = [ lead; bonus; extended; Vocals testVocals ]
+
+            Expect.equal (Utils.moveSelectedArrangement Down 0 initial) ([ bonus; lead; extended; Vocals testVocals ], 1) "Moved down"
+            Expect.equal (Utils.moveSelectedArrangement Up 1 initial) ([ bonus; lead; extended; Vocals testVocals ], 0) "Moved up"
+
+            for direction, index in [ Up, 0; Down, 1; Up, 2; Down, 2; Up, 3; Down, 3; Down, -1 ] do
+                Expect.equal (Utils.moveSelectedArrangement direction index initial) (initial, index) $"%A{direction} from index %i{index} does nothing"
+
+        testCase "Extended range arrangements are sorted after the standard ones" <| fun _ ->
+            let bass = Instrumental { testLead with RouteMask = RouteMask.Bass }
+            let extended = Instrumental { testLead with ExtendedStringCount = Some 7 }
+
+            let sorted = [ Vocals testVocals; extended; bass ] |> List.sortBy Arrangement.sorter
+
+            Expect.equal sorted [ bass; extended; Vocals testVocals ] "Correct order"
+
         testCase "Low tuning warning is only shown for four string bass" <| fun _ ->
             let warning = GeneralIssue LowBassTuningWithoutWorkaround
             let bass = { testLead with RouteMask = RouteMask.Bass; Tuning = Array.replicate 6 -5s }

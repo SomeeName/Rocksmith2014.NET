@@ -550,7 +550,7 @@ let update (msg: Msg) (state: State) =
         showModal state modal, Cmd.none
 
     | MoveArrangement dir ->
-        let arrangements, index = Utils.moveSelected dir state.SelectedArrangementIndex project.Arrangements
+        let arrangements, index = Utils.moveSelectedArrangement dir state.SelectedArrangementIndex project.Arrangements
 
         { state with
             Project = { project with Arrangements = arrangements }
@@ -800,6 +800,9 @@ let update (msg: Msg) (state: State) =
                     project, errorCmd
             else
                 project, Cmd.none
+
+        // Keep the arrangements of a group together, the order inside the group does not change
+        let project = { project with Arrangements = List.sortBy Arrangement.getGroup project.Arrangements }
 
         let projectPath = loadOrigin.ProjectPath
         let recent, newConfig, configUpdateError =
