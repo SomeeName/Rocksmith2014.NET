@@ -1,6 +1,7 @@
 module Rocksmith2014.Conversion.ConvertInstrumental
 
 open System
+open System.IO
 open Rocksmith2014.Common
 open Rocksmith2014.Conversion
 open Rocksmith2014.Conversion.Utils
@@ -144,8 +145,6 @@ let createPhraseIterationTimesArray (xml: InstrumentalArrangement) =
 
 /// Converts an InstrumentalArrangement into SNG.
 let xmlToSng (arr: InstrumentalArrangement) =
-    arr.MetaData.Tuning.ThrowIfExtendedRange()
-
     let accuData = AccuData.Init(arr)
     let piTimes = createPhraseIterationTimesArray arr
     let convertBeat = XmlToSng.convertBeat() arr
@@ -219,6 +218,13 @@ let sngFileToXml (sngFile: string) (targetFile: string) (platform: Platform) =
 /// Converts an XML instrumental arrangement into an SNG file.
 let xmlFileToSng (xmlFile: string) (targetFile: string) (platform: Platform) =
     async {
-        let sng = InstrumentalArrangement.Load(xmlFile) |> xmlToSng
-        do! SNG.savePackedFile targetFile platform sng
+        let arr = InstrumentalArrangement.Load(xmlFile)
+        let sng = xmlToSng arr
+        let tuning = arr.MetaData.Tuning
+
+        if tuning.IsExtendedRange then
+            use file = File.Create(targetFile)
+            do! ExtendedSNG.savePacked file platform (ExtendedTuning.getInstrument tuning) sng
+        else
+            do! SNG.savePackedFile targetFile platform sng
     }

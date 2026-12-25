@@ -9,6 +9,16 @@ open Rocksmith2014.XML.Extension
 
 type NoteFlagger = Note option -> Note -> uint32
 
+/// Returns the number of strings in the SNG. Standard arrangements always use six, also for bass.
+let internal getStringCount (xml: XML.InstrumentalArrangement) =
+    let tuning = xml.MetaData.Tuning
+    if tuning.IsExtendedRange then tuning.ExtendedStringCount else 6
+
+/// Removes the fingers of strings that are not played.
+/// The mod does not load a chart that has one on an added guitar string.
+let private removeUnusedFingers (frets: sbyte array) (fingers: sbyte array) =
+    Array.map2 (fun fret finger -> if fret = -1y then -1y else finger) frets fingers
+
 /// Returns a function that keeps a track of the current measure and the current beat.
 let convertBeat () =
     let mutable beatCounter = 0s
@@ -89,10 +99,14 @@ let convertChord (xml: XML.InstrumentalArrangement) (xmlChord: XML.ChordTemplate
         else
             ChordMask.None
 
+    let stringCount = getStringCount xml
+    let frets = Array.truncate stringCount xmlChord.Frets
+    let fingers = Array.truncate stringCount xmlChord.Fingers
+
     { Mask = mask
-      Frets = Array.copy xmlChord.Frets
-      Fingers = Array.copy xmlChord.Fingers
-      Notes = Midi.mapToMidiNotes xml.MetaData xmlChord.Frets
+      Frets = frets
+      Fingers = if xml.MetaData.Tuning.IsExtendedRange then removeUnusedFingers frets fingers else fingers
+      Notes = Midi.mapToMidiNotes xml.MetaData frets
       Name = xmlChord.Name }
 
 /// Converts an XML BendValue into an SNG BendValue.
@@ -255,6 +269,7 @@ let createDNAs (xml: XML.InstrumentalArrangement) =
 let createMetaData (accuData: AccuData) (firstNoteTime: float32) (xml: XML.InstrumentalArrangement) =
     let conversionDate = DateTime.Now.ToString("MM-d-yy HH:mm", CultureInfo.InvariantCulture)
     let maxScore = 100_000.
+    let tuning = xml.MetaData.Tuning
 
     { MaxScore = maxScore
       MaxNotesAndChords = float accuData.NoteCounts.Hard
@@ -266,6 +281,6 @@ let createMetaData (accuData: AccuData) (firstNoteTime: float32) (xml: XML.Instr
       LastConversionDateTime = conversionDate
       Part = xml.MetaData.Part
       SongLength = msToSec xml.MetaData.SongLength
-      Tuning = Array.copy xml.MetaData.Tuning.Strings
+      Tuning = if tuning.IsExtendedRange then ExtendedTuning.getOffsets tuning else Array.copy tuning.Strings
       FirstNoteTime = firstNoteTime
       MaxDifficulty = xml.Levels.Count - 1 }

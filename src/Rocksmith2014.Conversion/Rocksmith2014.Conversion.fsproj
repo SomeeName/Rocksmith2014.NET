@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Compile Include="Utils.fs" />
+    <Compile Include="ExtendedTuning.fs" />
     <Compile Include="Midi.fs" />
     <Compile Include="SngToXml.fs" />
     <Compile Include="AccuData.fs" />
