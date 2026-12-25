@@ -83,28 +83,46 @@ let toneDescriptor : IDataTemplate =
 let arrangementName : IDataTemplate =
     DataTemplateView<ArrangementName>.create (fun name -> locText $"%O{name}Arr" [])
 
+/// Keeps the text on one line when the text around it is wrapped.
+let private noWrap (text: string) =
+    text.Replace(' ', '\u00A0')
+
 let private getExtraText arr =
     match arr with
     | Instrumental inst ->
         let tuning =
-            match inst.ExtendedStringCount with
-            | Some count ->
-                translatef "StringCount" [| count |]
-            | None ->
-                let actualTuning =
-                    if inst.TuningPitch = 220.0 && inst.RouteMask = RouteMask.Bass then
-                        inst.Tuning |> Array.map (fun x -> x - 12s)
-                    else
-                        inst.Tuning
+            let actualTuning =
+                if inst.TuningPitch = 220.0 && inst.RouteMask = RouteMask.Bass then
+                    inst.Tuning |> Array.map (fun x -> x - 12s)
+                else
+                    inst.Tuning
 
-                match Utils.getTuningName actualTuning with
+            let translateTuning = function
                 | Utils.CustomTuning(tuning) ->
                     tuning
                 | Utils.TranslatableTuning(tuning, notes) ->
                     translatef tuning notes
 
+            let maxStrings = if inst.RouteMask = RouteMask.Bass then 6 else 8
+
+            match inst.ExtendedStringCount with
+            | Some count when count > maxStrings ->
+                translatef "StringCount" [| count |]
+            | Some count ->
+                let strings = translatef "StringCount" [| count |]
+
+                let tuningName =
+                    if inst.RouteMask = RouteMask.Bass then
+                        actualTuning |> Array.truncate count |> Utils.getExtendedBassTuningName
+                    else
+                        Utils.getExtendedGuitarTuningName actualTuning
+
+                $"%s{strings}, %s{noWrap (translateTuning tuningName)}"
+            | None ->
+                Utils.getTuningName actualTuning |> translateTuning
+
         if inst.TuningPitch <> 440.0 then
-            $"%s{tuning} (A%O{inst.TuningPitch})"
+            $"%s{tuning}\u00A0(A%O{inst.TuningPitch})"
         else
             tuning
 
@@ -184,13 +202,13 @@ let arrangement state dispatch index arr =
             | None ->
                 ()
 
-            StackPanel.create [
-                StackPanel.margin (6., 8.)
-                StackPanel.minHeight 30.
-                StackPanel.orientation Orientation.Horizontal
-                StackPanel.children [
+            DockPanel.create [
+                DockPanel.margin (6., 8.)
+                DockPanel.minHeight 30.
+                DockPanel.children [
                     // Icon
                     Path.create [
+                        DockPanel.dock Dock.Left
                         Path.fill color
                         Path.data icon
                         Path.verticalAlignment VerticalAlignment.Center
@@ -204,6 +222,7 @@ let arrangement state dispatch index arr =
                             TextBlock.create [
                                 TextBlock.fontSize 16.
                                 TextBlock.text name
+                                TextBlock.textWrapping TextWrapping.Wrap
                                 TextBlock.foreground (
                                     if missingTones.IsEmpty then Brushes.White else Brushes.Red
                                 )
@@ -215,6 +234,7 @@ let arrangement state dispatch index arr =
                                 TextBlock.foreground "#afafaf"
                                 TextBlock.fontSize 14.
                                 TextBlock.text extraText
+                                TextBlock.textWrapping TextWrapping.Wrap
                                 TextBlock.isVisible (String.notEmpty extraText)
                             ]
                         ]

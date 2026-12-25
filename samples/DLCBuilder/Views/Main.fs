@@ -16,6 +16,8 @@ open Media
 
 let private arrangementList state dispatch =
     ListBoxEx.create [
+        // Long tuning names are wrapped instead
+        ListBoxEx.horizontalScrollBarVisibility ScrollBarVisibility.Disabled
         ListBoxEx.selectedIndex state.SelectedArrangementIndex
         ListBoxEx.onSelectedIndexChanged (SetSelectedArrangementIndex >> dispatch)
         ListBoxEx.onItemMoved (MoveArrangement >> dispatch)

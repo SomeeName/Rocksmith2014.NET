@@ -25,13 +25,15 @@ type ListBoxEx() =
     let mutable selected = -1
     let st = StackPanel()
 
+    let scrollViewer =
+        ScrollViewer(
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = st
+        )
+
     do
         base.Focusable <- true
-        base.Content <-
-            ScrollViewer(
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Content = st
-            )
+        base.Content <- scrollViewer
 
     override _.OnKeyDown(e) =
         e.Handled <- true
@@ -67,6 +69,10 @@ type ListBoxEx() =
         with get() = selected
         and set(v) = selected <- v
 
+    member _.HorizontalScrollBarVisibility
+        with get() = scrollViewer.HorizontalScrollBarVisibility
+        and set(v) = scrollViewer.HorizontalScrollBarVisibility <- v
+
     member _.OnSelectedIndexChanged
         with get() = selectionChangedHandler
         and set(v) = selectionChangedHandler <- v
@@ -90,6 +96,13 @@ type ListBoxEx() =
 
         AttrBuilder<ListBoxEx>.CreateProperty<int>
             ("SelectedIndex", index, ValueSome getter, ValueSome setter, ValueNone)
+
+    static member horizontalScrollBarVisibility(visibility: ScrollBarVisibility) =
+        let getter (c: ListBoxEx) = c.HorizontalScrollBarVisibility
+        let setter: ListBoxEx * ScrollBarVisibility -> unit = fun (c, v) -> c.HorizontalScrollBarVisibility <- v
+
+        AttrBuilder<ListBoxEx>.CreateProperty<ScrollBarVisibility>
+            ("HorizontalScrollBarVisibility", visibility, ValueSome getter, ValueSome setter, ValueNone)
 
     static member onSelectedIndexChanged (fn: int -> unit) =
         let getter (c: ListBoxEx) = c.OnSelectedIndexChanged
