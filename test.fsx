@@ -28,8 +28,16 @@ let runTest (projectPath: string) =
     if result.ExitCode <> 0 then
         failwith "Test failed."
 
+// The XML tests use xUnit v3, which "dotnet test" can't run with the .NET 10 SDK
+let runTestProgram (projectPath: string) =
+    printfn "INFO: Executing tests for project %s" (IO.Path.GetFileName(projectPath))
+
+    let result = DotNet.exec id "run" $"--project \"%s{projectPath}\" -c Release"
+    if result.ExitCode <> 0 then
+        failwith "Test failed."
+
 !! "tests/**/*.fsproj"
 |> Seq.iter runTest
 
 !! "tests/**/*.csproj"
-|> Seq.iter runTest
+|> Seq.iter runTestProgram
