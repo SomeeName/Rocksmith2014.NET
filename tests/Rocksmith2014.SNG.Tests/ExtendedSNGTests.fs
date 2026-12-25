@@ -3,7 +3,6 @@ module Rocksmith2014.SNG.Tests.ExtendedSNGTests
 open Expecto
 open Rocksmith2014.Common
 open Rocksmith2014.SNG
-open System
 open System.IO
 
 type Instrument = ExtendedSNG.Instrument
@@ -28,9 +27,13 @@ let private bassFile = "unpacked_5_string_bass.sng"
 
 let private guitarFile = "unpacked_8_string_guitar.sng"
 
-let private expectWriteErrorFor file message change =
+/// Checks that writing the changed chart fails with an error that contains the expected text.
+let private expectWriteErrorFor file (expected: string) change =
     let instrument, sng = File.ReadAllBytes(file) |> readBytes
-    Expect.throwsT<ArgumentException> (fun () -> writeBytes instrument (change sng) |> ignore) message
+
+    Expect.throwsC
+        (fun () -> writeBytes instrument (change sng) |> ignore)
+        (fun ex -> Expect.stringContains ex.Message expected "Correct error")
 
 let private expectWriteError = expectWriteErrorFor bassFile
 
@@ -72,22 +75,24 @@ let extendedSngTests =
         testCase "Refuses to write standard arrangements" <| fun _ ->
             let sng = SNG.readUnpackedFile "unpacked.sng"
 
-            Expect.throwsT<ArgumentException> (fun () -> writeBytes Instrument.Guitar sng |> ignore) "Six string guitar"
+            Expect.throwsC
+                (fun () -> writeBytes Instrument.Guitar sng |> ignore)
+                (fun ex -> Expect.stringContains ex.Message "6 string Guitar" "Correct error")
 
         testCase "Refuses to write a chart with the wrong number of strings" <| fun _ ->
-            expectWriteError "Tuning" (fun sng ->
+            expectWriteError "does not have values for 6 strings" (fun sng ->
                 { sng with MetaData = { sng.MetaData with Tuning = Array.zeroCreate 6 } })
 
-            expectWriteError "Chord template" (fun sng ->
+            expectWriteError "does not have values for 5 strings" (fun sng ->
                 { sng with Chords = [| { sng.Chords[0] with Fingers = Array.zeroCreate 6 } |] })
 
-            expectWriteError "Chord techniques" (fun sng ->
+            expectWriteError "does not have techniques for 5 strings" (fun sng ->
                 { sng with ChordNotes = [| { sng.ChordNotes[0] with Vibrato = Array.zeroCreate 6 } |] })
 
-            expectWriteError "Section" (fun sng ->
+            expectWriteError "uses more than 5 strings" (fun sng ->
                 { sng with Sections = [| { sng.Sections[0] with StringMask = Array.create 36 0b100000y } |] })
 
-            expectWriteError "Note" (fun sng ->
+            expectWriteError "is on string 6, but the chart has 5 strings" (fun sng ->
                 let changeLevel (level: Level) =
                     { level with Notes = level.Notes |> Array.map (fun n -> { n with StringIndex = 5y }) }
 
@@ -98,16 +103,16 @@ let extendedSngTests =
             let changeChord change (sng: SNG) = { sng with Chords = [| change sng.Chords[0] |] }
             let changeNotes change (sng: SNG) = { sng with ChordNotes = [| change sng.ChordNotes[0] |] }
 
-            expectWriteErrorFor guitarFile "Fret" (changeChord (fun c ->
+            expectWriteErrorFor guitarFile "has an invalid fret on an added string" (changeChord (fun c ->
                 { c with Frets = setFirst 25y c.Frets }))
 
-            expectWriteErrorFor guitarFile "Finger on a string that is not played" (changeChord (fun c ->
+            expectWriteErrorFor guitarFile "a finger on an added string that is not played" (changeChord (fun c ->
                 { c with Frets = setFirst -1y c.Frets; Fingers = setFirst 1y c.Fingers }))
 
-            expectWriteErrorFor guitarFile "Slide" (changeNotes (fun cn ->
+            expectWriteErrorFor guitarFile "has an invalid slide on an added string" (changeNotes (fun cn ->
                 { cn with SlideTo = setFirst 25y cn.SlideTo }))
 
-            expectWriteError "Bend values" (changeNotes (fun cn ->
+            expectWriteError "has too many bend values" (changeNotes (fun cn ->
                 { cn with BendData = setFirst { cn.BendData[0] with UsedCount = 33 } cn.BendData }))
 
         testCase "Refuses to read unknown files" <| fun _ ->
@@ -115,6 +120,7 @@ let extendedSngTests =
             expectReadError "Unknown version" 4 2uy
             expectReadError "Unknown instrument" 5 2uy
             expectReadError "Wrong number of strings" 6 9uy
+            expectReadError "Tuning with a different number of strings" 6 6uy
 
         testCase "Chord notes with different numbers of strings are not equal" <| fun _ ->
             let _, sng = File.ReadAllBytes(bassFile) |> readBytes

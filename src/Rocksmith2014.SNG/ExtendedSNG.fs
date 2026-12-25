@@ -26,15 +26,27 @@ let private isExtended instrument stringCount =
     | Instrument.Bass -> stringCount = 5 || stringCount = 6
     | _ -> false
 
-/// Zero bytes that the mod needs after the chart for converting it.
+/// The format needs 256 zero bytes after the chart, and more for each string below six.
 let private getPaddingLength stringCount (sng: SNG) =
     let missingStrings = max 0 (6 - stringCount)
     // Bytes for each string: 6 in a chord template, 396 in chord notes and 2 in the tuning
     256 + missingStrings * (6 * sng.Chords.Length + 396 * sng.ChordNotes.Length + 2)
 
+let private describeChord (chord: Chord) =
+    let frets = chord.Frets |> Array.map string |> String.concat " "
+    $"The chord \"{chord.Name}\" (frets {frets})"
+
+let private describeChordNotes index (sng: SNG) =
+    sng.Levels
+    |> Seq.collect (fun level -> level.Notes)
+    |> Seq.tryFind (fun note -> note.ChordNotesId = index)
+    |> function
+        | Some note -> $"The chord at %.3f{note.Time} s"
+        | None -> "A chord"
+
 /// The mod does not load a chart that fails one of these checks.
 let private validate instrument stringCount (sng: SNG) =
-    // The mod only checks the frets and fingers of the added guitar strings
+    // The mod only checks the frets, fingers and slides of the added guitar strings
     let addedStrings = if instrument = Instrument.Guitar then stringCount - 6 else 0
     let isValidFret fret = fret >= -1y && fret <= 24y
     let areAddedFretsValid = Array.take addedStrings >> Array.forall isValidFret
@@ -42,56 +54,54 @@ let private validate instrument stringCount (sng: SNG) =
     let isValidFinger fret finger =
         finger = -1y || (fret <> -1y && finger >= 0y && finger <= 4y)
 
-    let hasCorrectLength (c: Chord) =
-        c.Frets.Length = stringCount && c.Fingers.Length = stringCount && c.Notes.Length = stringCount
+    let isValidBend (bend: BendData32) =
+        bend.BendValues.Length = 32 && bend.UsedCount >= 0 && bend.UsedCount <= 32
 
-    let isValidChord (c: Chord) =
-        areAddedFretsValid c.Frets
-        && Array.forall2 isValidFinger (Array.take addedStrings c.Frets) (Array.take addedStrings c.Fingers)
+    for chord in sng.Chords do
+        if [ chord.Frets.Length; chord.Fingers.Length; chord.Notes.Length ] |> List.exists ((<>) stringCount) then
+            failwith $"{describeChord chord} does not have values for {stringCount} strings."
 
-    let haveCorrectLength (cn: ChordNotes) =
-        cn.Mask.Length = stringCount
-        && cn.BendData.Length = stringCount
-        && cn.SlideTo.Length = stringCount
-        && cn.SlideUnpitchTo.Length = stringCount
-        && cn.Vibrato.Length = stringCount
+        if not (areAddedFretsValid chord.Frets) then
+            failwith $"{describeChord chord} has an invalid fret on an added string. The highest possible fret is 24."
 
-    let areValidChordNotes (cn: ChordNotes) =
-        areAddedFretsValid cn.SlideTo
-        && areAddedFretsValid cn.SlideUnpitchTo
-        && cn.BendData |> Array.forall (fun b -> b.UsedCount >= 0 && b.UsedCount <= b.BendValues.Length)
+        if not (Array.forall2 isValidFinger (Array.take addedStrings chord.Frets) (Array.take addedStrings chord.Fingers)) then
+            failwith $"{describeChord chord} has an invalid finger on an added string, or a finger on an added string that is not played."
 
-    // The string index is -1 for chords
-    let isValidNote (n: Note) =
-        n.StringIndex >= -1y && int n.StringIndex < stringCount
+    sng.ChordNotes
+    |> Array.iteri (fun i notes ->
+        let lengths =
+            [ notes.Mask.Length; notes.BendData.Length; notes.SlideTo.Length; notes.SlideUnpitchTo.Length; notes.Vibrato.Length ]
 
-    let isValidSection (s: Section) =
-        s.StringMask |> Array.forall (fun mask -> int (uint8 mask) < (1 <<< stringCount))
+        if lengths |> List.exists ((<>) stringCount) then
+            failwith $"{describeChordNotes i sng} does not have techniques for {stringCount} strings."
 
-    if not (Array.forall hasCorrectLength sng.Chords) then
-        invalidArg (nameof sng) $"A chord template does not have {stringCount} strings."
-    if not (Array.forall isValidChord sng.Chords) then
-        invalidArg (nameof sng) "A chord template has an invalid fret or finger."
-    if not (Array.forall haveCorrectLength sng.ChordNotes) then
-        invalidArg (nameof sng) $"The notes of a chord do not have {stringCount} strings."
-    if not (Array.forall areValidChordNotes sng.ChordNotes) then
-        invalidArg (nameof sng) "The notes of a chord have an invalid slide or too many bend values."
-    if not (sng.Levels |> Array.forall (fun level -> Array.forall isValidNote level.Notes)) then
-        invalidArg (nameof sng) $"A note is not on one of the {stringCount} strings."
-    if not (Array.forall isValidSection sng.Sections) then
-        invalidArg (nameof sng) $"A section uses more than {stringCount} strings."
+        if not (areAddedFretsValid notes.SlideTo && areAddedFretsValid notes.SlideUnpitchTo) then
+            failwith $"{describeChordNotes i sng} has an invalid slide on an added string. The highest possible fret is 24."
+
+        if not (Array.forall isValidBend notes.BendData) then
+            failwith $"{describeChordNotes i sng} has too many bend values on a string. The maximum is 32.")
+
+    for level in sng.Levels do
+        for note in level.Notes do
+            // The string index is -1 for chords
+            if note.StringIndex < -1y || int note.StringIndex >= stringCount then
+                failwith $"The note at %.3f{note.Time} s is on string {int note.StringIndex + 1}, but the chart has {stringCount} strings."
+
+    for section in sng.Sections do
+        if section.StringMask |> Array.exists (fun mask -> int (uint8 mask) >= (1 <<< stringCount)) then
+            failwith $"The section \"{section.Name}\" at %.3f{section.StartTime} s uses more than {stringCount} strings."
 
 /// Writes an unpacked chart into the stream. The number of strings is taken from the tuning.
 let write (output: Stream) (instrument: Instrument) (sng: SNG) =
     let stringCount = sng.MetaData.Tuning.Length
 
     if not (isExtended instrument stringCount) then
-        invalidArg (nameof sng) $"A {stringCount} string {instrument} is not an extended range instrument."
+        failwith $"A {stringCount} string {instrument} is not an extended range instrument."
 
     validate instrument stringCount sng
 
     let writer = LittleEndianBinaryWriter(output) :> IBinaryWriter
-    // The last byte of the header is not used
+    // The last byte of the header is reserved and must be zero
     writer.WriteBytes([| yield! magic; Version; uint8 instrument; uint8 stringCount; 0uy |])
     (sng :> IBinaryWritable).Write(writer)
     writer.WriteBytes(Array.zeroCreate<byte> (getPaddingLength stringCount sng))
@@ -114,7 +124,12 @@ let read (input: Stream) =
     if not (isExtended instrument stringCount) then
         raise (InvalidDataException $"Unsupported extended range chart: {instrument} with {stringCount} strings")
 
-    instrument, SNG.Read(reader, stringCount)
+    let sng = SNG.Read(reader, stringCount)
+
+    if sng.MetaData.Tuning.Length <> stringCount then
+        raise (InvalidDataException $"The tuning of the chart does not have {stringCount} strings.")
+
+    instrument, sng
 
 /// Saves a packed and encrypted chart into the stream.
 let savePacked (output: Stream) (platform: Platform) (instrument: Instrument) (sng: SNG) =

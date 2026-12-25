@@ -92,6 +92,7 @@ type SNG =
           MetaData = MetaData.Read reader
           NoteCounts = NoteCounts.Empty }
 
+    /// Reads a standard chart, which always has values for six strings in its chords.
     static member Read(reader: IBinaryReader) = SNG.Read(reader, 6)
 
 module SNG =
