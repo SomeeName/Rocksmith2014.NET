@@ -83,6 +83,10 @@ let toneDescriptor : IDataTemplate =
 let arrangementName : IDataTemplate =
     DataTemplateView<ArrangementName>.create (fun name -> locText $"%O{name}Arr" [])
 
+/// Keeps the text on one line when the text around it is wrapped.
+let private noWrap (text: string) =
+    text.Replace(' ', '\u00A0')
+
 let private getExtraText arr =
     match arr with
     | Instrumental inst ->
@@ -113,12 +117,12 @@ let private getExtraText arr =
                     else
                         Utils.getExtendedGuitarTuningName actualTuning
 
-                $"%s{strings}, %s{translateTuning tuningName}"
+                $"%s{strings}, %s{noWrap (translateTuning tuningName)}"
             | None ->
                 Utils.getTuningName actualTuning |> translateTuning
 
         if inst.TuningPitch <> 440.0 then
-            $"%s{tuning} (A%O{inst.TuningPitch})"
+            $"%s{tuning}\u00A0(A%O{inst.TuningPitch})"
         else
             tuning
 
