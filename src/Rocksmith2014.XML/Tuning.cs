@@ -23,6 +23,7 @@ namespace Rocksmith2014.XML
 
         /// <summary>
         /// The tuning of each string, represented as an offset from standard tuning. Starts with the lowest string.
+        /// Always has at least six values, also for bass. Use ExtendedStringCount for the number of strings.
         /// </summary>
         public short[] Strings { get; private set; } = new short[StandardLength];
 
@@ -49,6 +50,9 @@ namespace Rocksmith2014.XML
         }
 
         // TODO: Remove when extended range arrangements can be built
+        /// <summary>
+        /// Throws a NotSupportedException if this is an extended range tuning.
+        /// </summary>
         public void ThrowIfExtendedRange()
         {
             if (IsExtendedRange)
