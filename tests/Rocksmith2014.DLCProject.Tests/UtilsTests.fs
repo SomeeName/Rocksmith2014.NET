@@ -32,4 +32,28 @@ let utilsTests =
 
             Expect.equal name expected "Incorrect tuning name"
         }
+
+        for tuning, expected in
+            [ [| 0s; 0s; 0s; 0s; 0s; 0s; 0s |], Utils.TranslatableTuning("Standard", [| "B" |])
+              [| -2s; 0s; 0s; 0s; 0s; 0s; 0s |], Utils.TranslatableTuning("Drop", [| ""; "A" |])
+              [| -2s; 0s; 0s; 0s; 0s; -2s; 0s |], Utils.CustomTuning("AEADGAE")
+              [| -2s; 0s; 0s; 0s; 0s; 0s; -2s |], Utils.CustomTuning("AEADGBD")
+              [| 0s; 0s; 0s; 0s; 0s; 0s; 0s; 0s |], Utils.TranslatableTuning("Standard", [| "F#" |])
+              [| -3s; -1s; -1s; -1s; -1s; -1s; -1s; -1s |], Utils.TranslatableTuning("Drop", [| "F "; "Eb" |]) ] do
+            test $"Correct tuning name is returned for guitar tuning %A{tuning}" {
+                Expect.equal (Utils.getExtendedGuitarTuningName tuning) expected "Incorrect tuning name"
+            }
+
+        // The tunings with values of -4 or lower are written by Charter
+        for tuning, expected in
+            [ [| 0s; 0s; 0s; 0s; 0s |], Utils.TranslatableTuning("Standard", [| "B" |])
+              [| -5s; -5s; -5s; -5s; -4s |], Utils.TranslatableTuning("Standard", [| "B" |])
+              [| 0s; 0s; 0s; 0s; 0s; 0s |], Utils.TranslatableTuning("Standard", [| "B" |])
+              [| -5s; -5s; -5s; -5s; -4s; -4s |], Utils.TranslatableTuning("Standard", [| "B" |])
+              [| -6s; -6s; -6s; -6s; -5s |], Utils.TranslatableTuning("Standard", [| "Bb" |])
+              [| -7s; -5s; -5s; -5s; -4s; -4s |], Utils.TranslatableTuning("Drop", [| ""; "A" |])
+              [| 0s; 0s; 0s; 0s; 1s |], Utils.CustomTuning("BEADAb") ] do
+            test $"Correct tuning name is returned for bass tuning %A{tuning}" {
+                Expect.equal (Utils.getExtendedBassTuningName tuning) expected "Incorrect tuning name"
+            }
     ]

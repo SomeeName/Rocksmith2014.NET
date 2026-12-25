@@ -87,21 +87,35 @@ let private getExtraText arr =
     match arr with
     | Instrumental inst ->
         let tuning =
-            match inst.ExtendedStringCount with
-            | Some count ->
-                translatef "StringCount" [| count |]
-            | None ->
-                let actualTuning =
-                    if inst.TuningPitch = 220.0 && inst.RouteMask = RouteMask.Bass then
-                        inst.Tuning |> Array.map (fun x -> x - 12s)
-                    else
-                        inst.Tuning
+            let actualTuning =
+                if inst.TuningPitch = 220.0 && inst.RouteMask = RouteMask.Bass then
+                    inst.Tuning |> Array.map (fun x -> x - 12s)
+                else
+                    inst.Tuning
 
-                match Utils.getTuningName actualTuning with
+            let translateTuning = function
                 | Utils.CustomTuning(tuning) ->
                     tuning
                 | Utils.TranslatableTuning(tuning, notes) ->
                     translatef tuning notes
+
+            let maxStrings = if inst.RouteMask = RouteMask.Bass then 6 else 8
+
+            match inst.ExtendedStringCount with
+            | Some count when count > maxStrings ->
+                translatef "StringCount" [| count |]
+            | Some count ->
+                let strings = translatef "StringCount" [| count |]
+
+                let tuningName =
+                    if inst.RouteMask = RouteMask.Bass then
+                        actualTuning |> Array.truncate count |> Utils.getExtendedBassTuningName
+                    else
+                        Utils.getExtendedGuitarTuningName actualTuning
+
+                $"%s{strings}, %s{translateTuning tuningName}"
+            | None ->
+                Utils.getTuningName actualTuning |> translateTuning
 
         if inst.TuningPitch <> 440.0 then
             $"%s{tuning} (A%O{inst.TuningPitch})"
