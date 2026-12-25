@@ -2,7 +2,9 @@ module ArrangementTests
 
 open Expecto
 open Rocksmith2014.DLCProject
+open Rocksmith2014.XML
 open System
+open System.IO
 
 let private createBaseToneName _ _ = "base_tone"
 
@@ -68,6 +70,25 @@ let tests =
                 Expect.equal sl.XmlPath "showlights.xml" "XML path is correct"
             | _ ->
                 failwith "Wrong arrangement type"
+        }
+
+        test "Extended range arrangement returns an error" {
+            let path = Path.GetTempFileName()
+
+            try
+                let arr = InstrumentalArrangement.Load("instrumental.xml")
+                arr.MetaData.Tuning.SetExtendedStringCount(7)
+                arr.Save(path)
+
+                let result = Arrangement.fromFile createBaseToneName path
+
+                match Expect.wantError result "Loading arrangement failed" with
+                | FailedWithException (_, ex) ->
+                    Expect.stringContains ex.Message "Extended range" "Message tells the reason"
+                | _ ->
+                    failwith "Wrong error type"
+            finally
+                File.Delete(path)
         }
 
         test "Invalid file returns an error" {

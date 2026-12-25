@@ -144,6 +144,9 @@ let createPhraseIterationTimesArray (xml: InstrumentalArrangement) =
 
 /// Converts an InstrumentalArrangement into SNG.
 let xmlToSng (arr: InstrumentalArrangement) =
+    if arr.MetaData.Tuning.IsExtendedRange then
+        raise <| NotSupportedException("Extended range arrangements cannot be converted to SNG yet.")
+
     let accuData = AccuData.Init(arr)
     let piTimes = createPhraseIterationTimesArray arr
     let convertBeat = XmlToSng.convertBeat() arr
