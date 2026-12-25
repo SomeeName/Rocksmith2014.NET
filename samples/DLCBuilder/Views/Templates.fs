@@ -198,13 +198,13 @@ let arrangement state dispatch index arr =
             | None ->
                 ()
 
-            StackPanel.create [
-                StackPanel.margin (6., 8.)
-                StackPanel.minHeight 30.
-                StackPanel.orientation Orientation.Horizontal
-                StackPanel.children [
+            DockPanel.create [
+                DockPanel.margin (6., 8.)
+                DockPanel.minHeight 30.
+                DockPanel.children [
                     // Icon
                     Path.create [
+                        DockPanel.dock Dock.Left
                         Path.fill color
                         Path.data icon
                         Path.verticalAlignment VerticalAlignment.Center
@@ -218,6 +218,7 @@ let arrangement state dispatch index arr =
                             TextBlock.create [
                                 TextBlock.fontSize 16.
                                 TextBlock.text name
+                                TextBlock.textWrapping TextWrapping.Wrap
                                 TextBlock.foreground (
                                     if missingTones.IsEmpty then Brushes.White else Brushes.Red
                                 )
@@ -229,6 +230,7 @@ let arrangement state dispatch index arr =
                                 TextBlock.foreground "#afafaf"
                                 TextBlock.fontSize 14.
                                 TextBlock.text extraText
+                                TextBlock.textWrapping TextWrapping.Wrap
                                 TextBlock.isVisible (String.notEmpty extraText)
                             ]
                         ]
