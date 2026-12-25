@@ -65,8 +65,7 @@ namespace Rocksmith2014.XML.Tests
         // Charter 0.25.1, six string guitar and four string bass
         [InlineData("extendedRange=\"0\" " + DropD + " strings=\"6\"")]
         [InlineData("extendedRange=\"0\" " + DropD + " strings=\"4\"")]
-        // Other programs use the attributes without the extended range marker
-        [InlineData(DropD + " string6=\"0\" strings=\"7\"")]
+        [InlineData(DropD + " string6=\"0\" strings=\"6\"")]
         public static void StandardTuningIsReadAndWrittenWithSixStrings(string attributes)
         {
             var arrangement = Load(CreateXml(attributes));
@@ -121,6 +120,18 @@ namespace Rocksmith2014.XML.Tests
             string xml = CreateXml($"{attributes} {DropD}", isBass);
 
             FluentActions.Invoking(() => Load(xml)).Should().Throw<InvalidDataException>();
+            FluentActions.Invoking(() => ReadMetaData(xml)).Should().Throw<InvalidDataException>();
+        }
+
+        [Theory]
+        [InlineData("string6=\"0\" strings=\"7\"")]
+        [InlineData("string6=\"0\" string7=\"0\" strings=\"8\"")]
+        [InlineData("extendedRange=\"0\" string6=\"0\" strings=\"7\"")]
+        public static void ExtendedRangeTuningWithoutMarkerIsRejected(string attributes)
+        {
+            string xml = CreateXml($"{DropD} {attributes}");
+
+            FluentActions.Invoking(() => Load(xml)).Should().Throw<InvalidDataException>().WithMessage("*not marked as extended range*");
             FluentActions.Invoking(() => ReadMetaData(xml)).Should().Throw<InvalidDataException>();
         }
 

@@ -93,6 +93,8 @@ namespace Rocksmith2014.XML
             string? version = reader.GetAttribute("extendedRange");
             if (version is not (null or StandardRange))
                 SetExtendedStringCount(ReadExtendedStringCount(reader, version));
+            else
+                RejectUnmarkedExtendedRange(reader);
 
             for (int i = 0; i < Strings.Length; i++)
             {
@@ -116,6 +118,14 @@ namespace Rocksmith2014.XML
             {
                 writer.WriteAttributeString($"string{i}", Strings[i].ToString(NumberFormatInfo.InvariantInfo));
             }
+        }
+
+        // Charter versions before 0.23.6 wrote 7 and 8 string charts without the extendedRange attribute.
+        // Reading them as six string charts would lose the extra strings.
+        private static void RejectUnmarkedExtendedRange(XmlReader reader)
+        {
+            if (int.TryParse(reader.GetAttribute("strings"), NumberStyles.None, NumberFormatInfo.InvariantInfo, out int count) && count > StandardLength)
+                throw new InvalidDataException($"The arrangement has {count} strings, but it is not marked as extended range. Export it again with a newer version of the editor.");
         }
 
         private static int ReadExtendedStringCount(XmlReader reader, string version)
