@@ -300,9 +300,10 @@ let update (msg: Msg) (state: State) : State * Cmd<Msg> =
 
             let project = { project with Arrangements = [ Instrumental arrangement ] }
 
-            let sng =
-                InstrumentalArrangement.Load file
-                |> ConvertInstrumental.xmlToSng
+            let xml = InstrumentalArrangement.Load file
+            xml.MetaData.Tuning.ThrowIfExtendedRange()
+
+            let sng = ConvertInstrumental.xmlToSng xml
 
             let attr = AttributesCreation.createAttributes project (AttributesCreation.FromInstrumental(arrangement, sng))
 

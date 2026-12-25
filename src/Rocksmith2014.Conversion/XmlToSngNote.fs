@@ -8,7 +8,8 @@ open Rocksmith2014.XML.Extension
 
 type private PendingLinkNexts = (struct(XML.Note * int16)) array
 
-let [<Literal>] StringCount = 6
+// More than 32 bend values will crash the game
+let [<Literal>] private MaxBendValues = 32
 
 /// Calculates a hash value for a note.
 let inline private hashNote (note: Note) = hash note |> uint32
@@ -113,8 +114,8 @@ let private createMaskForChord
 
 /// Creates a BendData32 object for the XML chord note.
 let private createBendData32 (chordNote: XML.Note) =
-    let usedCount = chordNote.BendValues.Count
-    let bv = Array.init 32 (fun i ->
+    let usedCount = min MaxBendValues chordNote.BendValues.Count
+    let bv = Array.init MaxBendValues (fun i ->
         if i < usedCount then
             convertBendValue chordNote.BendValues[i]
         else
@@ -124,8 +125,8 @@ let private createBendData32 (chordNote: XML.Note) =
       UsedCount = usedCount }
 
 /// Creates a note mask array from the XML chord notes.
-let private createChordNotesMask (chordNotes: ResizeArray<XML.Note>) =
-    let masks = Array.zeroCreate<NoteMask> 6
+let private createChordNotesMask (stringCount: int) (chordNotes: ResizeArray<XML.Note>) =
+    let masks = Array.zeroCreate<NoteMask> stringCount
 
     for note in chordNotes do
         masks[int note.String] <- createMaskForChordNote note
@@ -133,17 +134,18 @@ let private createChordNotesMask (chordNotes: ResizeArray<XML.Note>) =
     masks
 
 /// Creates chord notes for the chord and returns the ID number for them.
-let private createChordNotes (pendingLinkNexts: PendingLinkNexts) (thisId: int16) (accuData: AccuData) (chord: XML.Chord) =
+let private createChordNotes
+        (stringCount: int) (pendingLinkNexts: PendingLinkNexts) (thisId: int16) (accuData: AccuData) (chord: XML.Chord) =
     // Convert the masks first to check if the chord notes need to be created at all
-    let masks = createChordNotesMask chord.ChordNotes
+    let masks = createChordNotesMask stringCount chord.ChordNotes
 
     if Array.forall ((=) NoteMask.None) masks then
         -1
     else
-        let slideTo = Array.replicate StringCount -1y
-        let slideUnpitchTo = Array.replicate StringCount -1y
-        let vibrato = Array.zeroCreate<int16> StringCount
-        let bendData = Array.replicate StringCount BendData32.Empty
+        let slideTo = Array.replicate stringCount -1y
+        let slideUnpitchTo = Array.replicate stringCount -1y
+        let vibrato = Array.zeroCreate<int16> stringCount
+        let bendData = Array.replicate stringCount BendData32.Empty
 
         for note in chord.ChordNotes do
             let strIndex = int note.String
@@ -188,9 +190,10 @@ let convertNote (noteTimes: int array)
                 (flag: NoteFlagger)
                 (xml: XML.InstrumentalArrangement)
                 (difficulty: int) =
+    let stringCount = getStringCount xml
     // Lookup array of link-next parent notes in need of a child note.
     // Mapping: string number => the note and its index in the phrase iteration
-    let pendingLinkNexts: PendingLinkNexts = Array.replicate StringCount struct(null, -1s)
+    let pendingLinkNexts: PendingLinkNexts = Array.replicate stringCount struct(null, -1s)
     // The previous converted note
     let mutable previousNote: Note option = None
 
@@ -246,9 +249,8 @@ let convertNote (noteTimes: int array)
                     | null ->
                         Array.empty
                     | bendValues ->
-                        // More than 32 bend values will crash the game
                         bendValues
-                        |> mapToArrayMaxSize 32 convertBendValue
+                        |> mapToArrayMaxSize MaxBendValues convertBendValue
 
                 if note.IsLinkNext then pendingLinkNexts[strIndex] <- struct(note, this)
                 let mask = createMaskForNote parentNote isArpeggio note
@@ -290,7 +292,7 @@ let convertNote (noteTimes: int array)
                             updateStringMask accuData sectionId difficulty (int chord.ChordNotes[i].String)
 
                         msToSec chord.ChordNotes[0].Sustain,
-                        createChordNotes pendingLinkNexts this accuData chord
+                        createChordNotes stringCount pendingLinkNexts this accuData chord
                     else
                         0.f, -1
 

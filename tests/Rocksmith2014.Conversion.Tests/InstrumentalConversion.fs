@@ -75,12 +75,4 @@ let instrumentalConversionTests =
             let sng = ConvertInstrumental.xmlToSng xml
 
             Expect.hasLength sng.ChordNotes 2 "Two chord notes were created"
-
-        testCase "Extended range arrangement is refused" <| fun _ ->
-            let xml = InstrumentalArrangement.Load("instrumental_1level_notesonly.xml")
-            xml.MetaData.Tuning.SetExtendedStringCount(7)
-
-            Expect.throwsT<System.NotSupportedException>
-                (fun () -> ConvertInstrumental.xmlToSng xml |> ignore)
-                "Conversion was refused"
     ]

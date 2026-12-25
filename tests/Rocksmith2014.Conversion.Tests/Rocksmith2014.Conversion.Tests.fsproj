@@ -46,6 +46,7 @@
     <Compile Include="SngFilesToXml.fs" />
     <Compile Include="XmlFilesToSng.fs" />
     <Compile Include="InstrumentalConversion.fs" />
+    <Compile Include="ExtendedRangeConversionTests.fs" />
     <Compile Include="VocalsConversion.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>

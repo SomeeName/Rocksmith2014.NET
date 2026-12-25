@@ -2,6 +2,7 @@ module Rocksmith2014.DLCProject.Utils
 
 open System
 open FSharp.Extensions
+open Rocksmith2014.Conversion
 
 /// Converts a tuning pitch into cents.
 let tuningPitchToCents (pitch: float) =
@@ -90,22 +91,9 @@ let getTuningName (tuning: int16 array) : TuningName =
 let getExtendedGuitarTuningName (tuning: int16 array) =
     createTuningName (Array.skip (eightStringGuitar.Length - tuning.Length) eightStringGuitar) tuning
 
-/// Charter writes the tuning of a five or six string bass relative to E A D G B E instead of B E A D G C.
-/// Its tunings with a low B string have the fifth value one higher than the fourth.
-/// The limit of -3 is there so that small changes to a B E A D G C tuning are not matched.
-let private isRelativeToGuitar (bassTuning: int16 array) =
-    bassTuning[4] = bassTuning[3] + 1s && bassTuning[3] <= -3s
-
-/// Converts the tuning of a five or six string bass to be relative to B E A D G C.
-let private normalizeBassTuning (tuning: int16 array) =
-    if isRelativeToGuitar tuning then
-        tuning |> Array.mapi (fun i t -> if i < 4 then t + 5s else t + 4s)
-    else
-        tuning
-
 /// Returns a name for the tuning of a bass with five or six strings.
 let getExtendedBassTuningName (tuning: int16 array) =
-    normalizeBassTuning tuning
+    ExtendedTuning.normalizeBassTuning tuning
     |> createTuningName sixStringBass
 
 /// If the exception is an aggregate exception, returns the distinct inner exception messages concatenated.
