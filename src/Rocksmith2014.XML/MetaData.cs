@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Globalization;
+using System.IO;
 using System.Xml;
 using System.Xml.Serialization;
 
@@ -101,6 +102,21 @@ namespace Rocksmith2014.XML
         public string? LastConversionDateTime { get; set; }
 
         /// <summary>
+        /// Throws an exception if the instrument does not support the string count of an extended range tuning.
+        /// </summary>
+        internal void ValidateStringCount()
+        {
+            if (!Tuning.IsExtendedRange)
+                return;
+
+            int count = Tuning.ExtendedStringCount;
+            bool isBass = ArrangementProperties.PathBass;
+
+            if (isBass ? count is not (5 or 6) : count is not (7 or 8))
+                throw new InvalidDataException($"An extended range {(isBass ? "bass" : "guitar")} arrangement cannot have {count} strings.");
+        }
+
+        /// <summary>
         /// Reads only the meta data from a Rocksmith 2014 instrumental XML file.
         /// </summary>
         /// <param name="fileName">The file name.</param>
@@ -178,11 +194,13 @@ namespace Rocksmith2014.XML
                         // The metadata should come before the phrases.
                         case "phrases":
                         case "phraseIterations":
+                            metaData.ValidateStringCount();
                             return metaData;
                     }
                 }
             }
 
+            metaData.ValidateStringCount();
             return metaData;
         }
     }

@@ -108,6 +108,8 @@ namespace Rocksmith2014.XML
         /// <param name="writeAbridgedXml">Controls whether to write an abridged XML file or not. Default: true.</param>
         public void Save(string fileName, bool writeAbridgedXml = true)
         {
+            MetaData.ValidateStringCount();
+
             UseAbridgedXml = writeAbridgedXml;
 
             var settings = new XmlWriterSettings
@@ -539,6 +541,8 @@ namespace Rocksmith2014.XML
             }
 
             reader.ReadEndElement();
+
+            MetaData.ValidateStringCount();
         }
 
         void IXmlSerializable.WriteXml(XmlWriter writer)
