@@ -19,17 +19,17 @@ type ChordNotes =
             this.SlideUnpitchTo |> Array.iter writer.WriteInt8
             this.Vibrato |> Array.iter writer.WriteInt16
 
-    static member Read(reader: IBinaryReader) =
-        { Mask = Array.init 6 (fun _ -> reader.ReadUInt32() |> LanguagePrimitives.EnumOfValue)
-          BendData = Array.init 6 (fun _ -> BendData32.Read reader)
-          SlideTo = Array.init 6 (fun _ -> reader.ReadInt8())
-          SlideUnpitchTo = Array.init 6 (fun _ -> reader.ReadInt8())
-          Vibrato = Array.init 6 (fun _ -> reader.ReadInt16()) }
+    static member Read(reader: IBinaryReader, stringCount: int) =
+        { Mask = Array.init stringCount (fun _ -> reader.ReadUInt32() |> LanguagePrimitives.EnumOfValue)
+          BendData = Array.init stringCount (fun _ -> BendData32.Read reader)
+          SlideTo = Array.init stringCount (fun _ -> reader.ReadInt8())
+          SlideUnpitchTo = Array.init stringCount (fun _ -> reader.ReadInt8())
+          Vibrato = Array.init stringCount (fun _ -> reader.ReadInt16()) }
 
     interface IEquatable<ChordNotes> with
         member this.Equals other =
             let rec test index =
-                if index = 6 then
+                if index = this.Mask.Length then
                     true
                 else
                     let isEqual =
@@ -43,7 +43,8 @@ type ChordNotes =
                         test (index + 1)
                     else
                         false
-            test 0
+
+            this.Mask.Length = other.Mask.Length && test 0
 
     override this.Equals other =
         match other with
@@ -53,9 +54,7 @@ type ChordNotes =
             false
 
     override this.GetHashCode () =
-        int this.Mask[0]
-        + (int this.Mask[1] * 2)
-        + (int this.Mask[2] * 3)
-        + (int this.Mask[3] * 4)
-        + (int this.Mask[4] * 5)
-        + (int this.Mask[5] * 6)
+        let mutable hash = 0
+        for i = 0 to this.Mask.Length - 1 do
+            hash <- hash + int this.Mask[i] * (i + 1)
+        hash
