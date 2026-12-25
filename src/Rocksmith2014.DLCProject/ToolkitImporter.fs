@@ -83,6 +83,7 @@ let private importInstrumental (xmlFile: string) (arr: XmlNode) =
       ScrollSpeed = float (itemText arr "ScrollSpeed") / 10.
       BassPicked = name = ArrangementName.Bass && itemText arr "PluckedType" <> "NotPicked"
       Tuning = tuning
+      ExtendedStringCount = None
       TuningPitch = float (itemText arr "TuningPitch")
       BaseTone = itemText arr "ToneBase"
       Tones = tones

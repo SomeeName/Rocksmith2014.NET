@@ -24,6 +24,7 @@ let tests =
                 Expect.equal inst.Priority ArrangementPriority.Main "Priority is correct"
                 Expect.equal inst.BaseTone "Tone_1" "Base tone key is correct"
                 Expect.equal inst.TuningPitch 440. "Tuning pitch is correct"
+                Expect.isNone inst.ExtendedStringCount "Arrangement is not extended range"
                 Expect.equal inst.XmlPath "instrumental.xml" "XML path is correct"
                 Expect.notEqual inst.PersistentId Guid.Empty "Persistent ID is not an empty GUID"
             | _ ->
@@ -72,24 +73,31 @@ let tests =
                 failwith "Wrong arrangement type"
         }
 
-        test "Extended range arrangement returns an error" {
-            let path = Path.GetTempFileName()
+        for count, isBass in [ 7, false; 8, false; 5, true; 6, true ] do
+            test $"Extended range arrangement with {count} strings can be loaded from file" {
+                let path = Path.GetTempFileName()
 
-            try
-                let arr = InstrumentalArrangement.Load("instrumental.xml")
-                arr.MetaData.Tuning.SetExtendedStringCount(7)
-                arr.Save(path)
+                try
+                    let arr = InstrumentalArrangement.Load("instrumental.xml")
+                    arr.MetaData.ArrangementProperties.PathLead <- not isBass
+                    arr.MetaData.ArrangementProperties.PathBass <- isBass
+                    // The chords in the test file use six strings
+                    arr.ChordTemplates.Clear()
+                    arr.MetaData.Tuning.SetExtendedStringCount(count)
+                    arr.MetaData.Tuning.Strings[count - 1] <- 2s
+                    arr.Save(path)
 
-                let result = Arrangement.fromFile createBaseToneName path
+                    let result = Arrangement.fromFile createBaseToneName path
 
-                match Expect.wantError result "Loading arrangement failed" with
-                | FailedWithException (_, ex) ->
-                    Expect.stringContains ex.Message "Extended range" "Message tells the reason"
-                | _ ->
-                    failwith "Wrong error type"
-            finally
-                File.Delete(path)
-        }
+                    match Expect.wantOk result "Arrangement was loaded" with
+                    | Instrumental inst, _ ->
+                        Expect.equal inst.ExtendedStringCount (Some count) "String count is correct"
+                        Expect.sequenceEqual inst.Tuning arr.MetaData.Tuning.Strings "Tuning is unchanged"
+                    | _ ->
+                        failwith "Wrong arrangement type"
+                finally
+                    File.Delete(path)
+            }
 
         test "Invalid file returns an error" {
             let result = Arrangement.fromFile createBaseToneName "test.bnk"

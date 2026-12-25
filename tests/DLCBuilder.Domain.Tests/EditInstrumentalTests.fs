@@ -122,6 +122,18 @@ let tests =
             | _ ->
                 failwith "fail"
 
+        testCase "Changing the fourth string of a five string bass keeps the fifth string" <| fun _ ->
+            let bass = { testLead with RouteMask = RouteMask.Bass; ExtendedStringCount = Some 5 }
+            let state = { state with Project = { state.Project with Arrangements = [ Instrumental bass ] } }
+
+            let newState, _ = Main.update (EditInstrumental(SetTuning(3, -2s))) state
+
+            match newState.Project.Arrangements with
+            | [ Instrumental inst ] ->
+                Expect.equal inst.Tuning [| 0s; 0s; 0s; -2s; 0s; 0s |] "Only the fourth string was changed"
+            | _ ->
+                failwith "fail"
+
         testCase "ChangeTuningAll Down" <| fun _ ->
             let newState, _ = Main.update (ChangeTuningAll Down |> EditInstrumental) state
             let newArr = newState.Project.Arrangements |> List.head

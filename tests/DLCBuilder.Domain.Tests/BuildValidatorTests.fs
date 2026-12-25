@@ -127,4 +127,11 @@ let tests =
 
             BuildValidator.validate project
             |> expectError ConflictingVocals
+
+        testCase "Detects extended range arrangement" <| fun _ ->
+            let sevenString = { instrumental with ExtendedStringCount = Some 7 }
+            let project = { validProject with Arrangements = [ Instrumental sevenString ] }
+
+            BuildValidator.validate project
+            |> expectError ExtendedRangeNotSupported
     ]

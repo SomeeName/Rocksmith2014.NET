@@ -56,6 +56,8 @@ module DLCProject =
         member val ScrollSpeed: float = 1.3 with get, set
         member val BassPicked: bool = false with get, set
         member val Tuning: int16 array = Array.empty with get, set
+        /// Only written for extended range arrangements.
+        member val StringCount: int option = None with get, set
         member val TuningPitch: float = 440.0 with get, set
         member val BaseTone: string = String.Empty with get, set
         member val Tones: string array = Array.empty with get, set
@@ -110,6 +112,7 @@ module DLCProject =
                 ScrollSpeed = i.ScrollSpeed,
                 BassPicked = i.BassPicked,
                 Tuning = i.Tuning,
+                StringCount = i.ExtendedStringCount,
                 TuningPitch = i.TuningPitch,
                 BaseTone = i.BaseTone,
                 Tones = Array.ofList i.Tones,
@@ -119,6 +122,15 @@ module DLCProject =
                 PersistentID = i.PersistentId
             )
             |> ArrangementDto.Instrumental
+
+    // DotCharter also writes the count for standard arrangements, and can write 6 for a guitar with more strings.
+    let private getExtendedStringCount (inst: InstrumentalDto) =
+        if inst.RouteMask = RouteMask.Bass then
+            inst.StringCount |> Option.filter (fun count -> count > 4)
+        elif inst.Tuning.Length > 6 then
+            Some inst.Tuning.Length
+        else
+            None
 
     let arrangementFromDto (arr: ArrangementDto) =
         match arr with
@@ -144,6 +156,7 @@ module DLCProject =
                 ScrollSpeed = i.ScrollSpeed
                 BassPicked = i.BassPicked
                 Tuning = i.Tuning
+                ExtendedStringCount = getExtendedStringCount i
                 TuningPitch = i.TuningPitch
                 BaseTone = i.BaseTone
                 Tones = Array.toList i.Tones

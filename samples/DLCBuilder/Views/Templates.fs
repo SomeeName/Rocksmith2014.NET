@@ -93,12 +93,15 @@ let private getExtraText arr =
                 else
                     inst.Tuning
 
-            let tuningName = Utils.getTuningName actualTuning
-            match tuningName with
-            | Utils.CustomTuning(tuning) ->
-                tuning
-            | Utils.TranslatableTuning(tuning, notes) ->
-                translatef tuning notes
+            match inst.ExtendedStringCount with
+            | Some count ->
+                translatef "StringCount" [| count |]
+            | None ->
+                match Utils.getTuningName actualTuning with
+                | Utils.CustomTuning(tuning) ->
+                    tuning
+                | Utils.TranslatableTuning(tuning, notes) ->
+                    translatef tuning notes
 
         if inst.TuningPitch <> 440.0 then
             $"%s{tuning} (A%O{inst.TuningPitch})"

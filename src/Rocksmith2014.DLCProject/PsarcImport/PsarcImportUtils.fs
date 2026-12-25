@@ -113,6 +113,7 @@ let importInstrumental (audioFiles: AudioFile array) (dlcKey: string) (targetPat
         else
             ArrangementPriority.Alternative
       Tuning = (Option.get attributes.Tuning).ToArray()
+      ExtendedStringCount = None
       TuningPitch = Utils.centsToTuningPitch(attributes.CentOffset.GetValueOrDefault())
       RouteMask =
         if arrProps.pathBass = 1uy then

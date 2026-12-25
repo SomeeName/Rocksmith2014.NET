@@ -86,7 +86,11 @@ let checkArrangement (arrangement: Arrangement) =
     | Instrumental inst ->
         InstrumentalArrangement.Load(inst.XmlPath)
         |> ArrangementChecker.checkInstrumental
-        |> fun issues -> if inst.RouteMask = RouteMask.Bass then checkBassTuning inst @ issues else issues
+        |> fun issues ->
+            if inst.RouteMask = RouteMask.Bass && inst.ExtendedStringCount.IsNone then
+                checkBassTuning inst @ issues
+            else
+                issues
     | Vocals { CustomFont = font; XmlPath = xml } ->
         let customFont =
             font

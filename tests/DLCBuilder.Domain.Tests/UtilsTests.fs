@@ -2,6 +2,8 @@ module UtilsTests
 
 open Expecto
 open DLCBuilder
+open Rocksmith2014.DLCProject
+open Rocksmith2014.XML.Processing
 
 [<Tests>]
 let tests =
@@ -47,4 +49,12 @@ let tests =
 
             Expect.equal updated [ ] "Updated list is correct after three removes"
             Expect.equal index -1 "Updated index is correct three two remove"
+
+        testCase "Low tuning warning is only shown for four string bass" <| fun _ ->
+            let warning = GeneralIssue LowBassTuningWithoutWorkaround
+            let bass = { testLead with RouteMask = RouteMask.Bass; Tuning = Array.replicate 6 -5s }
+            let fiveString = { bass with ExtendedStringCount = Some 5 }
+
+            Expect.contains (Utils.checkArrangement (Instrumental bass)) warning "Four string bass has the warning"
+            Expect.isFalse (Utils.checkArrangement (Instrumental fiveString) |> List.contains warning) "Five string bass does not"
     ]

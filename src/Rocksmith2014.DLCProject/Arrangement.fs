@@ -43,6 +43,8 @@ type Instrumental =
         ScrollSpeed: float
         BassPicked: bool
         Tuning: int16 array
+        /// The number of strings in an extended range arrangement. None for standard arrangements.
+        ExtendedStringCount: int option
         TuningPitch: float
         BaseTone: string
         Tones: string list
@@ -66,6 +68,7 @@ type Instrumental =
             ScrollSpeed = 1.3
             BassPicked = false
             Tuning = Array.replicate 6 0s
+            ExtendedStringCount = None
             TuningPitch = 440.
             BaseTone = String.Empty
             Tones = List.empty
@@ -193,8 +196,6 @@ module Arrangement =
             match rootName with
             | "song" ->
                 let metadata = MetaData.Read(path)
-                metadata.Tuning.ThrowIfExtendedRange()
-
                 let arrProp = metadata.ArrangementProperties
                 let toneInfo = InstrumentalArrangement.ReadToneNames(path)
 
@@ -228,8 +229,14 @@ module Arrangement =
 
                 let defaultId = Guid.NewGuid()
 
+                let extendedStringCount =
+                    if metadata.Tuning.IsExtendedRange then
+                        Some metadata.Tuning.ExtendedStringCount
+                    else
+                        None
+
                 let tuning =
-                    if routeMask = RouteMask.Bass then
+                    if routeMask = RouteMask.Bass && extendedStringCount.IsNone then
                         // Update bass tuning for the nonexistent strings (EOF does not set the tuning correctly for drop tunings)
                         let fourthString = metadata.Tuning.Strings[3]
                         metadata.Tuning.Strings
@@ -249,6 +256,7 @@ module Arrangement =
                         else
                             ArrangementPriority.Alternative
                       Tuning = tuning
+                      ExtendedStringCount = extendedStringCount
                       TuningPitch = Utils.centsToTuningPitch (float metadata.CentOffset)
                       RouteMask = routeMask
                       ScrollSpeed = 1.3

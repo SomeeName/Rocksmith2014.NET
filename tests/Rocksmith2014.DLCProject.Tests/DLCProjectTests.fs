@@ -20,6 +20,22 @@ let private projectWithExistingFiles =
         AudioFile = { testProject.AudioFile with Path = existingFile1 }
         AudioPreviewFile = { testProject.AudioPreviewFile with Path = existingFile2 } }
 
+/// Saves a project with the arrangement, edits the file and loads it again.
+let private saveAndLoad (edit: string -> string) (inst: Instrumental) =
+    task {
+        let path = Path.GetTempFileName()
+
+        try
+            do! DLCProject.save path { testProject with Arrangements = [ Instrumental inst ] }
+            let json = File.ReadAllText path |> edit
+            File.WriteAllText(path, json)
+            let! project = DLCProject.load path
+
+            return json, project.Arrangements |> List.pick Arrangement.pickInstrumental
+        finally
+            File.Delete path
+    }
+
 let private defaultConversionTimeSpan = TimeSpan.FromSeconds(3.0)
 
 [<Tests>]
@@ -67,4 +83,37 @@ let dlcProjectTests =
             File.Delete audioPath
             File.Delete wemPath
         }
+
+        testTask "String count of extended range arrangement is saved" {
+            let bass = { testLead with RouteMask = RouteMask.Bass; ExtendedStringCount = Some 5 }
+
+            let! (_, loaded: Instrumental) = saveAndLoad id bass
+
+            Expect.equal loaded.ExtendedStringCount (Some 5) "String count is correct"
+        }
+
+        testTask "String count of standard arrangement is not saved" {
+            let! (json: string, loaded: Instrumental) = saveAndLoad id testLead
+
+            Expect.isFalse (json.Contains "StringCount") "File does not contain string count"
+            Expect.isNone loaded.ExtendedStringCount "Arrangement is not extended range"
+        }
+
+        // DotCharter writes the string count for all arrangements
+        for routeMask, tuningLength, savedCount, expected in
+            [ RouteMask.Lead, 6, 6, None
+              RouteMask.Bass, 6, 4, None
+              RouteMask.Bass, 6, 6, Some 6
+              RouteMask.Lead, 6, 7, None
+              RouteMask.Lead, 7, 7, Some 7
+              RouteMask.Lead, 8, 6, Some 8 ] do
+            testTask $"{routeMask} with {tuningLength} tuning values and string count {savedCount} is loaded correctly" {
+                let inst = { testLead with RouteMask = routeMask; Tuning = Array.zeroCreate tuningLength }
+                let addStringCount (json: string) =
+                    json.Replace("\"TuningPitch\"", $"\"StringCount\": {savedCount}, \"TuningPitch\"")
+
+                let! (_, loaded: Instrumental) = saveAndLoad addStringCount inst
+
+                Expect.equal loaded.ExtendedStringCount expected "String count is correct"
+            }
     ]
