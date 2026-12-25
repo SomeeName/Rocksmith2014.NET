@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Globalization;
+using System.Linq;
 using System.Xml;
 using System.Xml.Schema;
 using System.Xml.Serialization;
@@ -35,13 +36,18 @@ namespace Rocksmith2014.XML
 
         /// <summary>
         /// The fingering of the chord template.
+        /// Contains at least six values. Unused strings are -1.
         /// </summary>
-        public readonly sbyte[] Fingers = { -1, -1, -1, -1, -1, -1 };
+        public sbyte[] Fingers { get; private set; } = { -1, -1, -1, -1, -1, -1 };
 
         /// <summary>
         /// The frets of the chord template.
+        /// Contains at least six values. Unused strings are -1.
         /// </summary>
-        public readonly sbyte[] Frets = { -1, -1, -1, -1, -1, -1 };
+        public sbyte[] Frets { get; private set; } = { -1, -1, -1, -1, -1, -1 };
+
+        private const int MinLength = 6;
+        private const int MaxLength = 8;
 
         private string displayName = string.Empty;
 
@@ -61,9 +67,36 @@ namespace Rocksmith2014.XML
         {
             Name = chordName;
             DisplayName = displayName;
-            Array.Copy(frets, Frets, 6);
-            Array.Copy(fingers, Fingers, 6);
+            Resize(Math.Max(MinLength, Math.Max(frets.Length, fingers.Length)));
+            Array.Copy(frets, Frets, frets.Length);
+            Array.Copy(fingers, Fingers, fingers.Length);
         }
+
+        /// <summary>
+        /// Changes the number of strings in the chord template. Added strings are unused.
+        /// </summary>
+        internal void Resize(int length)
+        {
+            Fingers = Resize(Fingers, length);
+            Frets = Resize(Frets, length);
+        }
+
+        private static sbyte[] Resize(sbyte[] values, int length)
+        {
+            if (values.Length == length)
+                return values;
+
+            var resized = new sbyte[length];
+            Array.Fill(resized, (sbyte)-1);
+            Array.Copy(values, resized, Math.Min(values.Length, length));
+            return resized;
+        }
+
+        /// <summary>
+        /// Returns true if the chord template uses the string with the given index or any string after it.
+        /// </summary>
+        internal bool UsesStringsFrom(int index) =>
+            Frets.Skip(index).Concat(Fingers.Skip(index)).Any(value => value != -1);
 
         /// <summary>
         /// Sets the fingering of the chord template.
@@ -107,7 +140,7 @@ namespace Rocksmith2014.XML
         {
             string result = $"Name: \"{Name}\", Display Name: \"{DisplayName}\", ";
 
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < Frets.Length; i++)
             {
                 if (Frets[i] != -1)
                     result += $"Fret{i}={Frets[i]} ";
@@ -128,6 +161,8 @@ namespace Rocksmith2014.XML
             Name = reader.GetAttribute("chordName") ?? Name;
             DisplayName = reader.GetAttribute("displayName") ?? DisplayName;
 
+            // The string count is not known here. The arrangement sets the final length.
+            Resize(MaxLength);
             ReadStrings(reader, "finger", Fingers);
             ReadStrings(reader, "fret", Frets);
 

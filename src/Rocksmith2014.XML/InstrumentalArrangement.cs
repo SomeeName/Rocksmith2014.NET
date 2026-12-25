@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -109,6 +110,7 @@ namespace Rocksmith2014.XML
         public void Save(string fileName, bool writeAbridgedXml = true)
         {
             MetaData.ValidateStringCount();
+            FitChordTemplatesToTuning();
 
             UseAbridgedXml = writeAbridgedXml;
 
@@ -543,6 +545,30 @@ namespace Rocksmith2014.XML
             reader.ReadEndElement();
 
             MetaData.ValidateStringCount();
+
+            // Standard arrangements may have attributes for extra strings, which are ignored
+            if (!MetaData.Tuning.IsExtendedRange)
+                ChordTemplates.ForEach(template => template.Resize(MetaData.Tuning.Strings.Length));
+
+            FitChordTemplatesToTuning();
+        }
+
+        /// <summary>
+        /// Gives the chord templates as many strings as the tuning has.
+        /// Throws an exception if a template uses a string that the instrument does not have.
+        /// </summary>
+        private void FitChordTemplatesToTuning()
+        {
+            var tuning = MetaData.Tuning;
+            int usableStrings = tuning.IsExtendedRange ? tuning.ExtendedStringCount : tuning.Strings.Length;
+
+            for (int i = 0; i < ChordTemplates.Count; i++)
+            {
+                if (ChordTemplates[i].UsesStringsFrom(usableStrings))
+                    throw new InvalidDataException($"Chord template {i} uses a string that does not exist in an arrangement with {usableStrings} strings.");
+
+                ChordTemplates[i].Resize(tuning.Strings.Length);
+            }
         }
 
         void IXmlSerializable.WriteXml(XmlWriter writer)
