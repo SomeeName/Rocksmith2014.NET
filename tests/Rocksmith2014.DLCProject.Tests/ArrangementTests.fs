@@ -92,6 +92,7 @@ let tests =
                     match Expect.wantOk result "Arrangement was loaded" with
                     | Instrumental inst, _ ->
                         Expect.equal inst.ExtendedStringCount (Some count) "String count is correct"
+                        Expect.equal (inst.Name = ArrangementName.Bass) isBass "Only a bass is named bass"
                         Expect.sequenceEqual inst.Tuning arr.MetaData.Tuning.Strings "Tuning is unchanged"
                     | _ ->
                         failwith "Wrong arrangement type"

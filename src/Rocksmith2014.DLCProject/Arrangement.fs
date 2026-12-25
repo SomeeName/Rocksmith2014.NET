@@ -229,8 +229,13 @@ module Arrangement =
                     |> Array.choose Option.ofString
                     |> Array.toList
 
+                let extendedStringCount = getExtendedStringCount metadata
+
                 let name =
                     match ArrangementName.TryParse(metadata.Arrangement) with
+                    // With another name, the bass could be changed into a guitar arrangement
+                    | true, _ when routeMask = RouteMask.Bass && extendedStringCount.IsSome ->
+                        ArrangementName.Bass
                     | true, name ->
                         name
                     | false, _ ->
@@ -240,8 +245,6 @@ module Arrangement =
                         | _ -> ArrangementName.Lead
 
                 let defaultId = Guid.NewGuid()
-
-                let extendedStringCount = getExtendedStringCount metadata
 
                 let tuning =
                     if routeMask = RouteMask.Bass && extendedStringCount.IsNone then
