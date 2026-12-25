@@ -20,10 +20,23 @@
     <None Include="unpacked.sng">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Include="unpacked_7_string_guitar.sng">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="unpacked_8_string_guitar.sng">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="unpacked_5_string_bass.sng">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="unpacked_6_string_bass.sng">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <Compile Include="Generators.fs" />
     <Compile Include="ReadWritePacked.fs" />
     <Compile Include="ReadWriteUnpacked.fs" />
     <Compile Include="RoundTripTests.fs" />
+    <Compile Include="ExtendedSNGTests.fs" />
     <Compile Include="BinaryHelpersTests.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>

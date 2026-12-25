@@ -63,13 +63,13 @@ type SNG =
             write this.Levels
             (this.MetaData :> IBinaryWritable).Write writer
 
-    static member Read(reader: IBinaryReader) =
+    static member Read(reader: IBinaryReader, stringCount: int) =
         let inline read f = readArray reader f
 
         let beats = read Beat.Read
         let phrases = read Phrase.Read
-        let chords = read Chord.Read
-        let chordNotes = read ChordNotes.Read
+        let chords = read (fun r -> Chord.Read(r, stringCount))
+        let chordNotes = read (fun r -> ChordNotes.Read(r, stringCount))
         let vocals = read Vocal.Read
 
         { Beats = beats
@@ -91,6 +91,9 @@ type SNG =
           Levels = read Level.Read
           MetaData = MetaData.Read reader
           NoteCounts = NoteCounts.Empty }
+
+    /// Reads a standard chart, which always has values for six strings in its chords.
+    static member Read(reader: IBinaryReader) = SNG.Read(reader, 6)
 
 module SNG =
     let Empty =

@@ -31,7 +31,7 @@ let roundTripTests =
     testList "Round-Trips (Create → Write → Read)" [
         testProp "Beats" <| testEqual Beat.Read
         testProp "Phrase" <| testEqual Phrase.Read
-        testProp "Chord" <| testEqual Chord.Read
+        testProp "Chord" <| testEqual (fun r -> Chord.Read(r, 6))
         testProp "Bend Value" <| testEqual BendValue.Read
 
         testCase "Bend Data 32" <| fun _ ->
@@ -49,7 +49,7 @@ let roundTripTests =
                 SlideUnpitchTo = Array.init 6 sbyte
                 Vibrato = Array.init 6 int16 }
 
-            testEqual ChordNotes.Read cn
+            testEqual (fun r -> ChordNotes.Read(r, 6)) cn
 
         testProp "Vocal" <| testEqual Vocal.Read
         testProp "Symbols Header" <| testEqual SymbolsHeader.Read

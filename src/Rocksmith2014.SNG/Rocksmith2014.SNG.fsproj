@@ -43,6 +43,7 @@
     <Compile Include="Types\Level.fs" />
     <Compile Include="Types\MetaData.fs" />
     <Compile Include="Types\SNG.fs" />
+    <Compile Include="ExtendedSNG.fs" />
   </ItemGroup>
 
   <ItemGroup>
