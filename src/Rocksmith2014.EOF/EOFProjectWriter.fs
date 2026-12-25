@@ -157,6 +157,9 @@ let getTrackIndex (tracks: EOFTrack list) (arr: InstrumentalArrangement) =
 
 /// Write project.
 let writeEofProject (oggFile: string) (path: string) (eofProject: EOFProTracks) =
+    for imported in eofProject.AllInstrumentals do
+        imported.Data.MetaData.Tuning.ThrowIfExtendedRange()
+
     let inst = eofProject.GetAnyInstrumental.Data
     let tsEvents =
         inst.Events

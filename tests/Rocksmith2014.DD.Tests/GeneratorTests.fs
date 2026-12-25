@@ -87,4 +87,12 @@ let ddGeneratorTests =
 
             Expect.hasLength arr.Levels[0].Notes 1 "Note exists in lowest level"
             Expect.equal arr.Levels[0].Notes[0].String 5y "String is correct"
+
+        testCase "Extended range arrangement is refused" <| fun _ ->
+            let arr = arrangement [ Level(0y) ] []
+            arr.MetaData.Tuning.SetExtendedStringCount(7)
+
+            Expect.throwsT<System.NotSupportedException>
+                (fun () -> Generator.generateForArrangement config arr |> ignore)
+                "Generating DD was refused"
     ]

@@ -56,6 +56,16 @@ namespace Rocksmith2014.XML
             ExtendedStringCount = count;
         }
 
+        /// <summary>
+        /// Throws an exception if the tuning is for an extended range arrangement.
+        /// Called by code that can only handle six strings.
+        /// </summary>
+        public void ThrowIfExtendedRange()
+        {
+            if (IsExtendedRange)
+                throw new NotSupportedException("Extended range arrangements are not supported yet.");
+        }
+
         private static bool IsValidExtendedStringCount(int count) =>
             count >= MinExtendedStrings && count <= MaxExtendedStrings;
 

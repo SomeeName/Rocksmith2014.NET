@@ -243,6 +243,9 @@ let private build (buildData: BuildData) (progress: unit -> unit) (targetPath: T
 let private setupInstrumental (part: int) (inst: Instrumental) (config: BuildConfig) =
     let xml = InstrumentalArrangement.Load(inst.XmlPath)
 
+    // The XML file may have been replaced after it was added to the project
+    xml.MetaData.Tuning.ThrowIfExtendedRange()
+
     xml.MetaData.Part <- int16 part
 
     // Set up correct tone IDs

@@ -193,9 +193,7 @@ module Arrangement =
             match rootName with
             | "song" ->
                 let metadata = MetaData.Read(path)
-
-                if metadata.Tuning.IsExtendedRange then
-                    raise <| NotSupportedException("Extended range arrangements are not supported yet.")
+                metadata.Tuning.ThrowIfExtendedRange()
 
                 let arrProp = metadata.ArrangementProperties
                 let toneInfo = InstrumentalArrangement.ReadToneNames(path)
