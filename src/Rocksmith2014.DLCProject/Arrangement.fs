@@ -43,6 +43,8 @@ type Instrumental =
         ScrollSpeed: float
         BassPicked: bool
         Tuning: int16 array
+        /// The number of strings in an extended range arrangement. None for standard arrangements.
+        ExtendedStringCount: int option
         TuningPitch: float
         BaseTone: string
         Tones: string list
@@ -66,6 +68,7 @@ type Instrumental =
             ScrollSpeed = 1.3
             BassPicked = false
             Tuning = Array.replicate 6 0s
+            ExtendedStringCount = None
             TuningPitch = 440.
             BaseTone = String.Empty
             Tones = List.empty
@@ -171,6 +174,18 @@ module Arrangement =
     let pickVocals = function Vocals v -> Some v | _ -> None
     let pickShowlights = function Showlights s -> Some s | _ -> None
 
+    let isFourStringBass (inst: Instrumental) =
+        inst.RouteMask = RouteMask.Bass && inst.ExtendedStringCount.IsNone
+
+    let private getExtendedStringCount (metadata: MetaData) =
+        if metadata.Tuning.IsExtendedRange then
+            Some metadata.Tuning.ExtendedStringCount
+        else
+            None
+
+    let internal readExtendedStringCount (xmlPath: string) =
+        MetaData.Read(xmlPath) |> getExtendedStringCount
+
     /// Returns the comparable values for sorting arrangements.
     let sorter = function
         | Instrumental i ->
@@ -193,8 +208,6 @@ module Arrangement =
             match rootName with
             | "song" ->
                 let metadata = MetaData.Read(path)
-                metadata.Tuning.ThrowIfExtendedRange()
-
                 let arrProp = metadata.ArrangementProperties
                 let toneInfo = InstrumentalArrangement.ReadToneNames(path)
 
@@ -216,8 +229,13 @@ module Arrangement =
                     |> Array.choose Option.ofString
                     |> Array.toList
 
+                let extendedStringCount = getExtendedStringCount metadata
+
                 let name =
                     match ArrangementName.TryParse(metadata.Arrangement) with
+                    // With another name, the bass could be changed into a guitar arrangement
+                    | true, _ when routeMask = RouteMask.Bass && extendedStringCount.IsSome ->
+                        ArrangementName.Bass
                     | true, name ->
                         name
                     | false, _ ->
@@ -229,7 +247,7 @@ module Arrangement =
                 let defaultId = Guid.NewGuid()
 
                 let tuning =
-                    if routeMask = RouteMask.Bass then
+                    if routeMask = RouteMask.Bass && extendedStringCount.IsNone then
                         // Update bass tuning for the nonexistent strings (EOF does not set the tuning correctly for drop tunings)
                         let fourthString = metadata.Tuning.Strings[3]
                         metadata.Tuning.Strings
@@ -249,6 +267,7 @@ module Arrangement =
                         else
                             ArrangementPriority.Alternative
                       Tuning = tuning
+                      ExtendedStringCount = extendedStringCount
                       TuningPitch = Utils.centsToTuningPitch (float metadata.CentOffset)
                       RouteMask = routeMask
                       ScrollSpeed = 1.3

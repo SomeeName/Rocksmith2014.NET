@@ -56,6 +56,8 @@ module DLCProject =
         member val ScrollSpeed: float = 1.3 with get, set
         member val BassPicked: bool = false with get, set
         member val Tuning: int16 array = Array.empty with get, set
+        /// Only written for extended range arrangements.
+        member val StringCount: int option = None with get, set
         member val TuningPitch: float = 440.0 with get, set
         member val BaseTone: string = String.Empty with get, set
         member val Tones: string array = Array.empty with get, set
@@ -110,6 +112,7 @@ module DLCProject =
                 ScrollSpeed = i.ScrollSpeed,
                 BassPicked = i.BassPicked,
                 Tuning = i.Tuning,
+                StringCount = i.ExtendedStringCount,
                 TuningPitch = i.TuningPitch,
                 BaseTone = i.BaseTone,
                 Tones = Array.ofList i.Tones,
@@ -119,6 +122,15 @@ module DLCProject =
                 PersistentID = i.PersistentId
             )
             |> ArrangementDto.Instrumental
+
+    // The count in files from other programs can be missing, wrong or set for standard arrangements
+    let private getExtendedStringCount (inst: InstrumentalDto) =
+        if inst.RouteMask = RouteMask.Bass then
+            inst.StringCount |> Option.filter (fun count -> count = 5 || count = 6)
+        elif inst.Tuning.Length > 6 then
+            Some inst.Tuning.Length
+        else
+            None
 
     let arrangementFromDto (arr: ArrangementDto) =
         match arr with
@@ -144,6 +156,7 @@ module DLCProject =
                 ScrollSpeed = i.ScrollSpeed
                 BassPicked = i.BassPicked
                 Tuning = i.Tuning
+                ExtendedStringCount = getExtendedStringCount i
                 TuningPitch = i.TuningPitch
                 BaseTone = i.BaseTone
                 Tones = Array.toList i.Tones
@@ -311,6 +324,18 @@ module DLCProject =
                 { project.AudioPreviewFile with
                     Path = rel project.AudioPreviewFile.Path } }
 
+    /// The tuning of a bass has six values for any string count, so a missing count has to be read from the XML file.
+    let private addMissingStringCount (arr: Arrangement) =
+        match arr with
+        | Instrumental inst when Arrangement.isFourStringBass inst && File.Exists(inst.XmlPath) ->
+            try
+                Instrumental { inst with ExtendedStringCount = Arrangement.readExtendedStringCount inst.XmlPath }
+            with _ ->
+                // The project can still be opened if the XML file is invalid
+                arr
+        | _ ->
+            arr
+
     /// Saves a project with the given filename.
     let save (path: string) (project: DLCProject) =
         backgroundTask {
@@ -328,7 +353,8 @@ module DLCProject =
             let options = FSharpJsonOptions.Create(indent = true, ignoreNull = true)
             use file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan ||| FileOptions.Asynchronous)
             let! project = JsonSerializer.DeserializeAsync<Dto>(file, options)
-            return toAbsolutePaths (Path.GetDirectoryName(path)) (fromDto project)
+            let project = toAbsolutePaths (Path.GetDirectoryName(path)) (fromDto project)
+            return { project with Arrangements = List.map addMissingStringCount project.Arrangements }
         }
 
     /// Updates the tone names for the instrumental arrangements in the project from the XML files.

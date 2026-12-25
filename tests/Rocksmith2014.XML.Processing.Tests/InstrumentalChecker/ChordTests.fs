@@ -272,6 +272,20 @@ let chordTests =
             Expect.hasLength results 1 "One issue created"
             Expect.equal results.Head.IssueType InvalidBassArrangementString "Correct issue type"
 
+        testCase "All strings are valid for chords on six string bass" <| fun _ ->
+            let chordNotes = ![
+                Note(String = 4y, Fret = 12y)
+                Note(String = 5y, Fret = 12y)
+            ]
+            let level = Level(Chords = ![ Chord(ChordId = 0s, Time = 1000, ChordNotes = chordNotes) ])
+            let arr = InstrumentalArrangement(Levels = ![ level ]) |> withSongLength
+            arr.MetaData.ArrangementProperties.PathBass <- true
+            arr.MetaData.Tuning.SetExtendedStringCount(6)
+
+            let results = checkChords arr level
+
+            Expect.isEmpty results "No issues created"
+
         testCase "Detects chord after END phrase" <| fun _ ->
             let chords = ![ Chord(Time = 50_000) ]
             let level = Level(Chords = chords)

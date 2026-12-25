@@ -77,6 +77,15 @@ let private validators =
                 |> List.exists (fun (_, list) -> list.Length > 1)
 
             if isError then Error ConflictingVocals else Ok()
+
+        // TODO: Remove when extended range arrangements can be built
+        fun project ->
+            let isError =
+                project.Arrangements
+                |> List.choose Arrangement.pickInstrumental
+                |> List.exists _.ExtendedStringCount.IsSome
+
+            if isError then Error ExtendedRangeNotSupported else Ok()
     ]
 
 /// Validates the project for missing files and other errors.

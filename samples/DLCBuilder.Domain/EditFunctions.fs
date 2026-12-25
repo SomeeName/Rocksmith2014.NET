@@ -69,7 +69,7 @@ let editInstrumental state edit index inst =
 
         | SetTuning (index, newTuning) ->
             let updateNonBassString =
-                not state.Config.ShowAdvanced && inst.RouteMask = RouteMask.Bass
+                not state.Config.ShowAdvanced && Arrangement.isFourStringBass inst
 
             let newTuning =
                 if updateNonBassString && index = 3 then
