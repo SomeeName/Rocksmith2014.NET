@@ -416,6 +416,22 @@ let noteTests =
             Expect.hasLength results 2 "Two issues created"
             Expect.all results (fun x -> x.IssueType = InvalidBassArrangementString) "Correct issue types"
 
+        testCase "Only strings that do not exist are detected on five string bass" <| fun _ ->
+            let notes = ![
+                Note(String = 4y, Time = 1000)
+                Note(String = 5y, Time = 2000)
+            ]
+            let level = Level(Notes = notes)
+            let arr = InstrumentalArrangement(Levels = ![ level ]) |> withSongLength
+            arr.MetaData.ArrangementProperties.PathBass <- true
+            arr.MetaData.Tuning.SetExtendedStringCount(5)
+
+            let results = checkNotes arr level
+
+            Expect.hasLength results 1 "One issue created"
+            Expect.equal results.Head.IssueType InvalidBassArrangementString "Correct issue type"
+            Expect.equal results.Head.TimeCode (Some 2000) "Correct issue time"
+
         testCase "Fret numbers over 24 are detected" <| fun _ ->
             let notes = ![
                 Note(Fret = 24y, Time = 1000)

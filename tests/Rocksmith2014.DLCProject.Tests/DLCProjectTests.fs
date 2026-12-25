@@ -2,6 +2,7 @@ module DLCProjectTests
 
 open Expecto
 open Rocksmith2014.DLCProject
+open Rocksmith2014.XML
 open System.IO
 open System.Threading
 open System
@@ -99,11 +100,32 @@ let dlcProjectTests =
             Expect.isNone loaded.ExtendedStringCount "Arrangement is not extended range"
         }
 
-        // DotCharter writes the string count for all arrangements
+        testTask "Missing string count of extended range bass is read from the XML file" {
+            let xmlPath = Path.GetTempFileName()
+
+            try
+                let arr = InstrumentalArrangement.Load("instrumental.xml")
+                // The chords in the test file use six strings
+                arr.ChordTemplates.Clear()
+                arr.MetaData.ArrangementProperties.PathLead <- false
+                arr.MetaData.ArrangementProperties.PathBass <- true
+                arr.MetaData.Tuning.SetExtendedStringCount(5)
+                arr.Save(xmlPath)
+                let bass = { testLead with RouteMask = RouteMask.Bass; XmlPath = xmlPath }
+
+                let! (_, loaded: Instrumental) = saveAndLoad id bass
+
+                Expect.equal loaded.ExtendedStringCount (Some 5) "String count is correct"
+            finally
+                File.Delete xmlPath
+        }
+
+        // Other programs may write a string count for standard arrangements, or one that does not match the tuning
         for routeMask, tuningLength, savedCount, expected in
             [ RouteMask.Lead, 6, 6, None
               RouteMask.Bass, 6, 4, None
               RouteMask.Bass, 6, 6, Some 6
+              RouteMask.Bass, 6, 7, None
               RouteMask.Lead, 6, 7, None
               RouteMask.Lead, 7, 7, Some 7
               RouteMask.Lead, 8, 6, Some 8 ] do

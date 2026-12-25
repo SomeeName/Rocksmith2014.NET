@@ -138,6 +138,12 @@ let private tryFindOverlappingBendValue (bendValues: ResizeArray<BendValue>) =
             None
     finder 0
 
+let private isInvalidBassString (arrangement: InstrumentalArrangement) (note: Note) =
+    let metaData = arrangement.MetaData
+    let stringCount = if metaData.Tuning.IsExtendedRange then metaData.Tuning.ExtendedStringCount else 4
+
+    metaData.ArrangementProperties.PathBass && int note.String >= stringCount
+
 /// Checks the notes in the level for issues.
 let checkNotes (arrangement: InstrumentalArrangement) (level: Level) =
     let ngSections = getNoguitarSections arrangement
@@ -269,7 +275,7 @@ let checkNotes (arrangement: InstrumentalArrangement) (level: Level) =
                 ()
 
             // Check for invalid strings on bass arrangement
-            if arrangement.MetaData.ArrangementProperties.PathBass && note.String >= 4y then
+            if isInvalidBassString arrangement note then
                 issue InvalidBassArrangementString time
 
             // Check for fret number over 24
@@ -383,7 +389,7 @@ let checkChords (arrangement: InstrumentalArrangement) (level: Level) =
                     ()
 
                 // Check for invalid strings on bass arrangement
-                if arrangement.MetaData.ArrangementProperties.PathBass && chordNotes.Exists(fun note -> note.String >= 4y) then
+                if chordNotes.Exists(isInvalidBassString arrangement) then
                     issue InvalidBassArrangementString time
 
             // Check for chords that have LinkNext, but no LinkNext chord notes

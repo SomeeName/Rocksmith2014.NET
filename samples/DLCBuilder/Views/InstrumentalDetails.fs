@@ -74,13 +74,10 @@ let private tuningChangeRepeatButton dispatch direction =
 
 let view state dispatch (inst: Instrumental) =
     let nStrings =
-        match inst.ExtendedStringCount with
-        | Some count ->
-            count
-        | None when inst.RouteMask = RouteMask.Bass && not state.Config.ShowAdvanced ->
+        if Arrangement.isFourStringBass inst && not state.Config.ShowAdvanced then
             4
-        | None ->
-            6
+        else
+            inst.ExtendedStringCount |> Option.defaultValue 6
 
     Grid.create [
         Grid.margin 6.

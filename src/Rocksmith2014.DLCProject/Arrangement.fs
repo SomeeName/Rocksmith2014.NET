@@ -174,6 +174,18 @@ module Arrangement =
     let pickVocals = function Vocals v -> Some v | _ -> None
     let pickShowlights = function Showlights s -> Some s | _ -> None
 
+    let isFourStringBass (inst: Instrumental) =
+        inst.RouteMask = RouteMask.Bass && inst.ExtendedStringCount.IsNone
+
+    let private getExtendedStringCount (metadata: MetaData) =
+        if metadata.Tuning.IsExtendedRange then
+            Some metadata.Tuning.ExtendedStringCount
+        else
+            None
+
+    let internal readExtendedStringCount (xmlPath: string) =
+        MetaData.Read(xmlPath) |> getExtendedStringCount
+
     /// Returns the comparable values for sorting arrangements.
     let sorter = function
         | Instrumental i ->
@@ -229,11 +241,7 @@ module Arrangement =
 
                 let defaultId = Guid.NewGuid()
 
-                let extendedStringCount =
-                    if metadata.Tuning.IsExtendedRange then
-                        Some metadata.Tuning.ExtendedStringCount
-                    else
-                        None
+                let extendedStringCount = getExtendedStringCount metadata
 
                 let tuning =
                     if routeMask = RouteMask.Bass && extendedStringCount.IsNone then

@@ -87,16 +87,16 @@ let private getExtraText arr =
     match arr with
     | Instrumental inst ->
         let tuning =
-            let actualTuning =
-                if inst.TuningPitch = 220.0 && inst.RouteMask = RouteMask.Bass then
-                    inst.Tuning |> Array.map (fun x -> x - 12s)
-                else
-                    inst.Tuning
-
             match inst.ExtendedStringCount with
             | Some count ->
                 translatef "StringCount" [| count |]
             | None ->
+                let actualTuning =
+                    if inst.TuningPitch = 220.0 && inst.RouteMask = RouteMask.Bass then
+                        inst.Tuning |> Array.map (fun x -> x - 12s)
+                    else
+                        inst.Tuning
+
                 match Utils.getTuningName actualTuning with
                 | Utils.CustomTuning(tuning) ->
                     tuning

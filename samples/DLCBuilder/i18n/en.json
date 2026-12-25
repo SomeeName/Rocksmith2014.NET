@@ -222,7 +222,7 @@
   "AlbumArtNotFound": "Album art file not found.",
   "MultipleTonesSameKey": "The tone key \"{0}\" has more than one defined tone.",
   "ConflictingVocals": "There are two conflicting vocals arrangements.\nOne needs to be set as Japanese.",
-  "ExtendedRangeNotSupported": "7 and 8 string guitar and 5 and 6 string bass can't be built yet.\nRemove these arrangements to build the project.",
+  "ExtendedRangeNotSupported": "Arrangements for 7/8-string guitar and 5/6-string bass can't be built yet.\nRemove them from the project to build it.",
   "StringCount": "{0} Strings",
   "MissingBaseToneKey": "An arrangement in the project has an empty base tone key.",
   "SamePersistentID": "Multiple arrangements in the project have the same persistent ID.",

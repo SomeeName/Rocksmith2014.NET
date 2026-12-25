@@ -123,10 +123,10 @@ module DLCProject =
             )
             |> ArrangementDto.Instrumental
 
-    // DotCharter also writes the count for standard arrangements, and can write 6 for a guitar with more strings.
+    // The count in files from other programs can be missing, wrong or set for standard arrangements
     let private getExtendedStringCount (inst: InstrumentalDto) =
         if inst.RouteMask = RouteMask.Bass then
-            inst.StringCount |> Option.filter (fun count -> count > 4)
+            inst.StringCount |> Option.filter (fun count -> count = 5 || count = 6)
         elif inst.Tuning.Length > 6 then
             Some inst.Tuning.Length
         else
@@ -324,6 +324,18 @@ module DLCProject =
                 { project.AudioPreviewFile with
                     Path = rel project.AudioPreviewFile.Path } }
 
+    /// The tuning of a bass has six values for any string count, so a missing count has to be read from the XML file.
+    let private addMissingStringCount (arr: Arrangement) =
+        match arr with
+        | Instrumental inst when Arrangement.isFourStringBass inst && File.Exists(inst.XmlPath) ->
+            try
+                Instrumental { inst with ExtendedStringCount = Arrangement.readExtendedStringCount inst.XmlPath }
+            with _ ->
+                // The project can still be opened if the XML file is invalid
+                arr
+        | _ ->
+            arr
+
     /// Saves a project with the given filename.
     let save (path: string) (project: DLCProject) =
         backgroundTask {
@@ -341,7 +353,8 @@ module DLCProject =
             let options = FSharpJsonOptions.Create(indent = true, ignoreNull = true)
             use file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan ||| FileOptions.Asynchronous)
             let! project = JsonSerializer.DeserializeAsync<Dto>(file, options)
-            return toAbsolutePaths (Path.GetDirectoryName(path)) (fromDto project)
+            let project = toAbsolutePaths (Path.GetDirectoryName(path)) (fromDto project)
+            return { project with Arrangements = List.map addMissingStringCount project.Arrangements }
         }
 
     /// Updates the tone names for the instrumental arrangements in the project from the XML files.
