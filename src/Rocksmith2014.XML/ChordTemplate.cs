@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Globalization;
+using System.Linq;
 using System.Xml;
 using System.Xml.Schema;
 using System.Xml.Serialization;
@@ -35,13 +36,15 @@ namespace Rocksmith2014.XML
 
         /// <summary>
         /// The fingering of the chord template.
+        /// Unused strings are -1.
         /// </summary>
-        public readonly sbyte[] Fingers = { -1, -1, -1, -1, -1, -1 };
+        public sbyte[] Fingers { get; private set; } = { -1, -1, -1, -1, -1, -1 };
 
         /// <summary>
         /// The frets of the chord template.
+        /// Unused strings are -1.
         /// </summary>
-        public readonly sbyte[] Frets = { -1, -1, -1, -1, -1, -1 };
+        public sbyte[] Frets { get; private set; } = { -1, -1, -1, -1, -1, -1 };
 
         private string displayName = string.Empty;
 
@@ -61,9 +64,30 @@ namespace Rocksmith2014.XML
         {
             Name = chordName;
             DisplayName = displayName;
-            Array.Copy(frets, Frets, 6);
-            Array.Copy(fingers, Fingers, 6);
+            Resize(Math.Max(Tuning.StandardLength, Math.Max(frets.Length, fingers.Length)));
+            Array.Copy(frets, Frets, frets.Length);
+            Array.Copy(fingers, Fingers, fingers.Length);
         }
+
+        internal void Resize(int length)
+        {
+            Fingers = Resize(Fingers, length);
+            Frets = Resize(Frets, length);
+        }
+
+        private static sbyte[] Resize(sbyte[] values, int length)
+        {
+            if (values.Length == length)
+                return values;
+
+            var resized = new sbyte[length];
+            Array.Fill(resized, (sbyte)-1);
+            Array.Copy(values, resized, Math.Min(values.Length, length));
+            return resized;
+        }
+
+        internal bool UsesStringsFrom(int index) =>
+            Frets.Skip(index).Concat(Fingers.Skip(index)).Any(value => value != -1);
 
         /// <summary>
         /// Sets the fingering of the chord template.
@@ -107,7 +131,7 @@ namespace Rocksmith2014.XML
         {
             string result = $"Name: \"{Name}\", Display Name: \"{DisplayName}\", ";
 
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < Frets.Length; i++)
             {
                 if (Frets[i] != -1)
                     result += $"Fret{i}={Frets[i]} ";
@@ -125,59 +149,13 @@ namespace Rocksmith2014.XML
 
         void IXmlSerializable.ReadXml(XmlReader reader)
         {
-            for (int i = 0; i < reader.AttributeCount; i++)
-            {
-                reader.MoveToAttribute(i);
+            Name = reader.GetAttribute("chordName") ?? Name;
+            DisplayName = reader.GetAttribute("displayName") ?? DisplayName;
 
-                switch (reader.Name)
-                {
-                    case "chordName":
-                        Name = reader.Value;
-                        break;
-                    case "displayName":
-                        DisplayName = reader.Value;
-                        break;
-                    case "finger0":
-                        Fingers[0] = sbyte.Parse(reader.Value, NumberFormatInfo.InvariantInfo);
-                        break;
-                    case "finger1":
-                        Fingers[1] = sbyte.Parse(reader.Value, NumberFormatInfo.InvariantInfo);
-                        break;
-                    case "finger2":
-                        Fingers[2] = sbyte.Parse(reader.Value, NumberFormatInfo.InvariantInfo);
-                        break;
-                    case "finger3":
-                        Fingers[3] = sbyte.Parse(reader.Value, NumberFormatInfo.InvariantInfo);
-                        break;
-                    case "finger4":
-                        Fingers[4] = sbyte.Parse(reader.Value, NumberFormatInfo.InvariantInfo);
-                        break;
-                    case "finger5":
-                        Fingers[5] = sbyte.Parse(reader.Value, NumberFormatInfo.InvariantInfo);
-                        break;
-
-                    case "fret0":
-                        Frets[0] = sbyte.Parse(reader.Value, NumberFormatInfo.InvariantInfo);
-                        break;
-                    case "fret1":
-                        Frets[1] = sbyte.Parse(reader.Value, NumberFormatInfo.InvariantInfo);
-                        break;
-                    case "fret2":
-                        Frets[2] = sbyte.Parse(reader.Value, NumberFormatInfo.InvariantInfo);
-                        break;
-                    case "fret3":
-                        Frets[3] = sbyte.Parse(reader.Value, NumberFormatInfo.InvariantInfo);
-                        break;
-                    case "fret4":
-                        Frets[4] = sbyte.Parse(reader.Value, NumberFormatInfo.InvariantInfo);
-                        break;
-                    case "fret5":
-                        Frets[5] = sbyte.Parse(reader.Value, NumberFormatInfo.InvariantInfo);
-                        break;
-                }
-            }
-
-            reader.MoveToElement();
+            // The string count is not known here, the arrangement sets it later
+            Resize(Tuning.MaxLength);
+            ReadStrings(reader, "finger", Fingers);
+            ReadStrings(reader, "fret", Frets);
 
             reader.ReadStartElement();
         }
@@ -187,65 +165,27 @@ namespace Rocksmith2014.XML
             writer.WriteAttributeString("chordName", Name);
             writer.WriteAttributeString("displayName", DisplayName);
 
-            if (Fingers[0] != -1)
-                writer.WriteAttributeString("finger0", Fingers[0].ToString(NumberFormatInfo.InvariantInfo));
-            else if (!InstrumentalArrangement.UseAbridgedXml)
-                writer.WriteAttributeString("finger0", "-1");
+            WriteStrings(writer, "finger", Fingers);
+            WriteStrings(writer, "fret", Frets);
+        }
 
-            if (Fingers[1] != -1)
-                writer.WriteAttributeString("finger1", Fingers[1].ToString(NumberFormatInfo.InvariantInfo));
-            else if (!InstrumentalArrangement.UseAbridgedXml)
-                writer.WriteAttributeString("finger1", "-1");
+        private static void ReadStrings(XmlReader reader, string attributePrefix, sbyte[] values)
+        {
+            for (int i = 0; i < values.Length; i++)
+            {
+                string? value = reader.GetAttribute($"{attributePrefix}{i}");
+                if (value is not null)
+                    values[i] = sbyte.Parse(value, NumberFormatInfo.InvariantInfo);
+            }
+        }
 
-            if (Fingers[2] != -1)
-                writer.WriteAttributeString("finger2", Fingers[2].ToString(NumberFormatInfo.InvariantInfo));
-            else if (!InstrumentalArrangement.UseAbridgedXml)
-                writer.WriteAttributeString("finger2", "-1");
-
-            if (Fingers[3] != -1)
-                writer.WriteAttributeString("finger3", Fingers[3].ToString(NumberFormatInfo.InvariantInfo));
-            else if (!InstrumentalArrangement.UseAbridgedXml)
-                writer.WriteAttributeString("finger3", "-1");
-
-            if (Fingers[4] != -1)
-                writer.WriteAttributeString("finger4", Fingers[4].ToString(NumberFormatInfo.InvariantInfo));
-            else if (!InstrumentalArrangement.UseAbridgedXml)
-                writer.WriteAttributeString("finger4", "-1");
-
-            if (Fingers[5] != -1)
-                writer.WriteAttributeString("finger5", Fingers[5].ToString(NumberFormatInfo.InvariantInfo));
-            else if (!InstrumentalArrangement.UseAbridgedXml)
-                writer.WriteAttributeString("finger5", "-1");
-
-            if (Frets[0] != -1)
-                writer.WriteAttributeString("fret0", Frets[0].ToString(NumberFormatInfo.InvariantInfo));
-            else if (!InstrumentalArrangement.UseAbridgedXml)
-                writer.WriteAttributeString("fret0", "-1");
-
-            if (Frets[1] != -1)
-                writer.WriteAttributeString("fret1", Frets[1].ToString(NumberFormatInfo.InvariantInfo));
-            else if (!InstrumentalArrangement.UseAbridgedXml)
-                writer.WriteAttributeString("fret1", "-1");
-
-            if (Frets[2] != -1)
-                writer.WriteAttributeString("fret2", Frets[2].ToString(NumberFormatInfo.InvariantInfo));
-            else if (!InstrumentalArrangement.UseAbridgedXml)
-                writer.WriteAttributeString("fret2", "-1");
-
-            if (Frets[3] != -1)
-                writer.WriteAttributeString("fret3", Frets[3].ToString(NumberFormatInfo.InvariantInfo));
-            else if (!InstrumentalArrangement.UseAbridgedXml)
-                writer.WriteAttributeString("fret3", "-1");
-
-            if (Frets[4] != -1)
-                writer.WriteAttributeString("fret4", Frets[4].ToString(NumberFormatInfo.InvariantInfo));
-            else if (!InstrumentalArrangement.UseAbridgedXml)
-                writer.WriteAttributeString("fret4", "-1");
-
-            if (Frets[5] != -1)
-                writer.WriteAttributeString("fret5", Frets[5].ToString(NumberFormatInfo.InvariantInfo));
-            else if (!InstrumentalArrangement.UseAbridgedXml)
-                writer.WriteAttributeString("fret5", "-1");
+        private static void WriteStrings(XmlWriter writer, string attributePrefix, sbyte[] values)
+        {
+            for (int i = 0; i < values.Length; i++)
+            {
+                if (values[i] != -1 || !InstrumentalArrangement.UseAbridgedXml)
+                    writer.WriteAttributeString($"{attributePrefix}{i}", values[i].ToString(NumberFormatInfo.InvariantInfo));
+            }
         }
 
         #endregion

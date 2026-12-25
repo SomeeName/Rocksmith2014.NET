@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -108,6 +109,9 @@ namespace Rocksmith2014.XML
         /// <param name="writeAbridgedXml">Controls whether to write an abridged XML file or not. Default: true.</param>
         public void Save(string fileName, bool writeAbridgedXml = true)
         {
+            MetaData.ValidateStringCount();
+            FitChordTemplatesToTuning();
+
             UseAbridgedXml = writeAbridgedXml;
 
             var settings = new XmlWriterSettings
@@ -539,6 +543,28 @@ namespace Rocksmith2014.XML
             }
 
             reader.ReadEndElement();
+
+            MetaData.ValidateStringCount();
+
+            // Extra strings are ignored in standard arrangements
+            if (!MetaData.Tuning.IsExtendedRange)
+                ChordTemplates.ForEach(template => template.Resize(MetaData.Tuning.Strings.Length));
+
+            FitChordTemplatesToTuning();
+        }
+
+        private void FitChordTemplatesToTuning()
+        {
+            var tuning = MetaData.Tuning;
+            int usableStrings = tuning.IsExtendedRange ? tuning.ExtendedStringCount : tuning.Strings.Length;
+
+            for (int i = 0; i < ChordTemplates.Count; i++)
+            {
+                if (ChordTemplates[i].UsesStringsFrom(usableStrings))
+                    throw new InvalidDataException($"Chord template {i} uses a string that does not exist in an arrangement with {usableStrings} strings.");
+
+                ChordTemplates[i].Resize(tuning.Strings.Length);
+            }
         }
 
         void IXmlSerializable.WriteXml(XmlWriter writer)

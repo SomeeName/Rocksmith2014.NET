@@ -193,6 +193,8 @@ module Arrangement =
             match rootName with
             | "song" ->
                 let metadata = MetaData.Read(path)
+                metadata.Tuning.ThrowIfExtendedRange()
+
                 let arrProp = metadata.ArrangementProperties
                 let toneInfo = InstrumentalArrangement.ReadToneNames(path)
 
