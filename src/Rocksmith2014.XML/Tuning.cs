@@ -13,37 +13,29 @@ namespace Rocksmith2014.XML
     /// </summary>
     public sealed class Tuning : IXmlSerializable
     {
-        private const int StandardLength = 6;
+        internal const int StandardLength = 6;
+        internal const int MaxLength = 8;
         private const int MinExtendedStrings = 5;
-        private const int MaxExtendedStrings = 8;
 
-        // Values of the extendedRange attribute. Charter writes 0 for standard arrangements.
+        // Charter writes extendedRange="0" for standard arrangements
         private const string StandardRange = "0";
         private const string ExtendedRangeVersion = "1";
 
         /// <summary>
-        /// The tuning of each string, represented as an offset from standard tuning.
-        /// <para>
-        /// Contains at least six values. Index 0 is the lowest string of the instrument.
-        /// </para>
+        /// The tuning of each string, represented as an offset from standard tuning. Starts with the lowest string.
         /// </summary>
         public short[] Strings { get; private set; } = new short[StandardLength];
 
         /// <summary>
-        /// The number of strings in an extended range arrangement (7 or 8 string guitar, 5 or 6 string bass).
-        /// Zero for standard arrangements.
+        /// The number of strings in an extended range arrangement, or zero for standard arrangements.
         /// </summary>
         public int ExtendedStringCount { get; private set; }
 
-        /// <summary>
-        /// Returns true if the tuning is for an extended range arrangement.
-        /// </summary>
         public bool IsExtendedRange => ExtendedStringCount != 0;
 
         /// <summary>
-        /// Makes this a tuning for an extended range arrangement. The tuning offsets are preserved.
+        /// Makes this an extended range tuning with 5 to 8 strings. Keeps the current tuning offsets.
         /// </summary>
-        /// <param name="count">The number of strings, from 5 to 8.</param>
         public void SetExtendedStringCount(int count)
         {
             if (!IsValidExtendedStringCount(count))
@@ -56,10 +48,7 @@ namespace Rocksmith2014.XML
             ExtendedStringCount = count;
         }
 
-        /// <summary>
-        /// Throws an exception if the tuning is for an extended range arrangement.
-        /// Called by code that can only handle six strings.
-        /// </summary>
+        // TODO: Remove when extended range arrangements can be built
         public void ThrowIfExtendedRange()
         {
             if (IsExtendedRange)
@@ -67,7 +56,7 @@ namespace Rocksmith2014.XML
         }
 
         private static bool IsValidExtendedStringCount(int count) =>
-            count >= MinExtendedStrings && count <= MaxExtendedStrings;
+            count >= MinExtendedStrings && count <= MaxLength;
 
         /// <summary>
         /// Sets the tuning offset of the strings.

@@ -546,17 +546,13 @@ namespace Rocksmith2014.XML
 
             MetaData.ValidateStringCount();
 
-            // Standard arrangements may have attributes for extra strings, which are ignored
+            // Extra strings are ignored in standard arrangements
             if (!MetaData.Tuning.IsExtendedRange)
                 ChordTemplates.ForEach(template => template.Resize(MetaData.Tuning.Strings.Length));
 
             FitChordTemplatesToTuning();
         }
 
-        /// <summary>
-        /// Gives the chord templates as many strings as the tuning has.
-        /// Throws an exception if a template uses a string that the instrument does not have.
-        /// </summary>
         private void FitChordTemplatesToTuning()
         {
             var tuning = MetaData.Tuning;

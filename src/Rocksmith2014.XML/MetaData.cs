@@ -101,9 +101,6 @@ namespace Rocksmith2014.XML
         /// </summary>
         public string? LastConversionDateTime { get; set; }
 
-        /// <summary>
-        /// Throws an exception if the instrument does not support the string count of an extended range tuning.
-        /// </summary>
         internal void ValidateStringCount()
         {
             if (!Tuning.IsExtendedRange)
@@ -129,6 +126,13 @@ namespace Rocksmith2014.XML
 
             Utils.ValidateRootNameAndVersion(reader);
 
+            var metaData = ReadElements(reader);
+            metaData.ValidateStringCount();
+            return metaData;
+        }
+
+        private static MetaData ReadElements(XmlReader reader)
+        {
             var metaData = new MetaData();
 
             while (reader.Read())
@@ -194,13 +198,11 @@ namespace Rocksmith2014.XML
                         // The metadata should come before the phrases.
                         case "phrases":
                         case "phraseIterations":
-                            metaData.ValidateStringCount();
                             return metaData;
                     }
                 }
             }
 
-            metaData.ValidateStringCount();
             return metaData;
         }
     }

@@ -36,18 +36,15 @@ namespace Rocksmith2014.XML
 
         /// <summary>
         /// The fingering of the chord template.
-        /// Contains at least six values. Unused strings are -1.
+        /// Unused strings are -1.
         /// </summary>
         public sbyte[] Fingers { get; private set; } = { -1, -1, -1, -1, -1, -1 };
 
         /// <summary>
         /// The frets of the chord template.
-        /// Contains at least six values. Unused strings are -1.
+        /// Unused strings are -1.
         /// </summary>
         public sbyte[] Frets { get; private set; } = { -1, -1, -1, -1, -1, -1 };
-
-        private const int MinLength = 6;
-        private const int MaxLength = 8;
 
         private string displayName = string.Empty;
 
@@ -67,14 +64,11 @@ namespace Rocksmith2014.XML
         {
             Name = chordName;
             DisplayName = displayName;
-            Resize(Math.Max(MinLength, Math.Max(frets.Length, fingers.Length)));
+            Resize(Math.Max(Tuning.StandardLength, Math.Max(frets.Length, fingers.Length)));
             Array.Copy(frets, Frets, frets.Length);
             Array.Copy(fingers, Fingers, fingers.Length);
         }
 
-        /// <summary>
-        /// Changes the number of strings in the chord template. Added strings are unused.
-        /// </summary>
         internal void Resize(int length)
         {
             Fingers = Resize(Fingers, length);
@@ -92,9 +86,6 @@ namespace Rocksmith2014.XML
             return resized;
         }
 
-        /// <summary>
-        /// Returns true if the chord template uses the string with the given index or any string after it.
-        /// </summary>
         internal bool UsesStringsFrom(int index) =>
             Frets.Skip(index).Concat(Fingers.Skip(index)).Any(value => value != -1);
 
@@ -161,8 +152,8 @@ namespace Rocksmith2014.XML
             Name = reader.GetAttribute("chordName") ?? Name;
             DisplayName = reader.GetAttribute("displayName") ?? DisplayName;
 
-            // The string count is not known here. The arrangement sets the final length.
-            Resize(MaxLength);
+            // The string count is not known here, the arrangement sets it later
+            Resize(Tuning.MaxLength);
             ReadStrings(reader, "finger", Fingers);
             ReadStrings(reader, "fret", Frets);
 
