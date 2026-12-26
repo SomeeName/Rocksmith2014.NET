@@ -43,6 +43,10 @@ let private expectReadError message index value =
     data[index] <- value
     Expect.throwsT<InvalidDataException> (fun () -> readBytes data |> ignore) message
 
+let private setTuningOffset offset sng =
+    let tuning = Array.updateAt 4 offset sng.MetaData.Tuning
+    { sng with MetaData = { sng.MetaData with Tuning = tuning } }
+
 [<Tests>]
 let extendedSngTests =
     testList "Extended Range SNG" [
@@ -94,9 +98,15 @@ let extendedSngTests =
 
         testCase "Refuses to write a tuning that the mod does not accept" <| fun _ ->
             for offset in [ -25s; 25s ] do
-                expectWriteError "from -24 to 24" (fun sng ->
-                    let tuning = Array.updateAt 4 offset sng.MetaData.Tuning
-                    { sng with MetaData = { sng.MetaData with Tuning = tuning } })
+                expectWriteError "from -24 to 24" (setTuningOffset offset)
+
+        testCase "Can write the lowest and highest tuning that the mod accepts" <| fun _ ->
+            for offset in [ -24s; 24s ] do
+                let instrument, sng = readBytes (File.ReadAllBytes bassFile)
+
+                let _, written = setTuningOffset offset sng |> writeBytes instrument |> readBytes
+
+                Expect.equal written.MetaData.Tuning[4] offset "Tuning is correct"
 
         testCase "Refuses to write standard arrangements" <| fun _ ->
             let sng = SNG.readUnpackedFile "unpacked.sng"

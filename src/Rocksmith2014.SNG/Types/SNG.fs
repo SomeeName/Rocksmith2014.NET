@@ -140,10 +140,10 @@ module SNG =
     /// The game cannot load these without a mod.
     let packUnencrypted (input: Stream) (output: Stream) =
         async {
-            let header = 1
+            let compressedFlag = 1
             let writer = LittleEndianBinaryWriter(output) :> IBinaryWriter
             writer.WriteInt32(0x4A)
-            writer.WriteInt32(header)
+            writer.WriteInt32(compressedFlag)
             // Unused IV
             writer.WriteBytes(Array.zeroCreate<byte> 16)
 
@@ -207,7 +207,7 @@ module SNG =
             do! pack memory output platform
         }
 
-    /// Saves an SNG (packed, not encrypted) into the given stream.
+    /// Saves an SNG (packed, not encrypted) into the given stream. Use ExtendedSNG for extended range charts.
     let savePackedUnencrypted (output: Stream) (sng: SNG) =
         async {
             use memory = MemoryStreamPool.Default.GetStream()

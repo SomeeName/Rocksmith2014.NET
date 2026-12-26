@@ -24,6 +24,7 @@ let private HeaderLength = 8
 [<Literal>]
 let private MaxTuningOffset = 24s
 
+/// Returns true if the mod accepts the tuning offset.
 let isValidTuningOffset (offset: int16) =
     offset >= -MaxTuningOffset && offset <= MaxTuningOffset
 
@@ -65,6 +66,7 @@ let private validate instrument stringCount (sng: SNG) =
     let isValidBend (bend: BendData32) =
         bend.BendValues.Length = 32 && bend.UsedCount >= 0 && bend.UsedCount <= 32
 
+    // The mod checks these in the manifest, which has the same tuning
     if not (Array.forall isValidTuningOffset sng.MetaData.Tuning) then
         failwith $"The tuning of each string must be from {-MaxTuningOffset} to {MaxTuningOffset}."
 

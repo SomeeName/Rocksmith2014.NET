@@ -107,6 +107,7 @@ let editTests =
                 let bytes = File.ReadAllBytes(path)
 
                 Expect.sequenceEqual bytes[..3] "PSXR"B "File identifier is correct"
+                Expect.sequenceEqual bytes[28..31] (Array.zeroCreate 4) "Archive flags are not set"
 
                 // Apart from the identifier, the file is a normal unencrypted PSARC
                 use memory = new MemoryStream(Array.append "PSAR"B bytes[4..])
