@@ -311,6 +311,15 @@ type PSARC internal (source: Stream, header: Header, toc: ResizeArray<Entry>, bl
             do! PSARC.Create(file, encrypt, content)
         }
 
+    /// Creates a new unencrypted PSARC file that is only loaded by the RS Extended Range mod.
+    static member CreateExtendedRange(path: string, content: NamedEntry list) =
+        backgroundTask {
+            let options = { Mode = InMemory; EncryptTOC = false }
+            use file = Utils.createFileStreamForPSARC path
+            use psarc = new PSARC(file, Header(Magic = "PSXR"), ResizeArray(), Array.empty)
+            do! psarc.Edit(options, fun _ -> content)
+        }
+
     /// Packs all the files in the directory and subdirectories into a PSARC file with the given filename.
     static member PackDirectory(path: string, targetFile: string, encrypt: bool) =
         backgroundTask {

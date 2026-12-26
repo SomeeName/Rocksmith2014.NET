@@ -97,4 +97,26 @@ let editTests =
             Expect.equal psarc.Manifest.Length oldManifest.Length "Manifest size is same"
             Expect.equal psarc.Manifest.[0] "new name" "File name is changed"
         }
+
+        testTask "Can create a package for the RS Extended Range mod" {
+            let path = Path.GetTempFileName()
+            let content = "test"B
+
+            try
+                do! PSARC.CreateExtendedRange(path, [ { Name = "test.txt"; Data = new MemoryStream(content) } ])
+                let bytes = File.ReadAllBytes(path)
+
+                Expect.sequenceEqual bytes[..3] "PSXR"B "File identifier is correct"
+                Expect.sequenceEqual bytes[28..31] (Array.zeroCreate 4) "Archive flags are not set"
+
+                // Apart from the identifier, the file is a normal unencrypted PSARC
+                use memory = new MemoryStream(Array.append "PSAR"B bytes[4..])
+                use psarc = PSARC.Read(memory)
+                Expect.equal psarc.Manifest [ "test.txt" ] "File name is correct"
+
+                do! psarc.InflateFile("test.txt", path)
+                Expect.sequenceEqual (File.ReadAllBytes(path)) content "File content is correct"
+            finally
+                File.Delete(path)
+        }
     ]

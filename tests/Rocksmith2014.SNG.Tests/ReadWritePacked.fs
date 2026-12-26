@@ -3,6 +3,7 @@ module Rocksmith2014.SNG.Tests.ReadWritePacked
 open Expecto
 open Rocksmith2014.Common
 open Rocksmith2014.SNG
+open System.IO
 
 let testFileLevels = 12
 
@@ -34,5 +35,19 @@ let readWriteTests =
             do! testWrite "packed_mac.sng" "test_write_packed_mac.sng" Mac
 
             do! testRead "test_write_packed_mac.sng" Mac
+        }
+
+        testAsync "Can write packed SNG without encryption" {
+            let sng = SNG.readUnpackedFile "unpacked.sng"
+            use packed = new MemoryStream()
+
+            do! SNG.savePackedUnencrypted packed sng
+
+            let bytes = packed.ToArray()
+            use zipped = new MemoryStream(bytes[28 .. bytes.Length - 57])
+            use unpacked = new MemoryStream()
+            Compression.unzip zipped unpacked
+            Expect.equal bytes[4] 1uy "File is marked as not encrypted"
+            Expect.sequenceEqual (unpacked.ToArray()) (File.ReadAllBytes "unpacked.sng") "Same bytes after unpacking"
         }
     ]
