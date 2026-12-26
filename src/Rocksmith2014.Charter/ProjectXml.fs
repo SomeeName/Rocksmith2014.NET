@@ -56,6 +56,8 @@ module internal ProjectXml =
 
     let remove name element = setValue name null element
 
+    let mark name element = setValue name "T" element
+
     let tryIntAttribute name element =
         tryAttribute name element |> Option.map (parseInt name)
 

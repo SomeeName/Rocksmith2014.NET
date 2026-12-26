@@ -15,8 +15,6 @@ let private LongPause = 10_000.0
 [<Literal>]
 let private OctaveFrets = 12
 
-let private mark name element = setValue name "T" element
-
 /// The game has no pick scrapes. An ignored tapped slide with tremolo sounds like one and is not scored.
 let private rewritePickScrape fret note =
     if not (hasAttribute "slideTo" note) || tryIntAttribute "slideTo" note = Some fret then
@@ -62,21 +60,6 @@ let private rewriteSoundMarks (templates: XElement array) sound =
         if isScrape then mark "ignore" sound
 
     rewriteMarks (intAttribute "fret") sound
-
-/// The game can't link a note to a chord, so chords after a linked note are split into notes.
-let private splitLinkedChords beats sounds =
-    let linkEnds =
-        sounds
-        |> List.collect (fun sound -> if isChord sound then getChordNotes sound else [ sound ])
-        |> List.filter (isSet "linkNext")
-        |> List.map (fun note -> attribute "string" note, int (endTime beats note))
-        |> set
-
-    for chord in List.filter isChord sounds do
-        let time = int (startTime beats chord)
-
-        if getChordNotes chord |> List.exists (fun note -> linkEnds.Contains(attribute "string" note, time)) then
-            mark "splitIntoNotes" chord
 
 /// The chord box of a repeated chord can't show techniques or marks on single strings.
 let private isPlain chord =
@@ -130,8 +113,4 @@ let private markRepeatedChords beats handShapes sounds =
 let rewrite beats templates handShapes sounds =
     sounds |> List.iter (rewriteSoundMarks templates)
     markRepeatedChords beats handShapes sounds
-    splitLinkedChords beats sounds
-
-    for chord in sounds |> List.filter (isSet "splitIntoNotes") do
-        remove "forceNoNotes" chord
-        if isSet "accent" chord then getChordNotes chord |> List.iter (mark "accent")
+    sounds |> List.filter (isSet "splitIntoNotes") |> List.iter splitChord
