@@ -143,6 +143,38 @@ let dlcProjectTests =
                 File.Delete xmlPath
         }
 
+        testTask "Bass tuning written by Charter is converted when a project from an older version is loaded" {
+            let xmlPath = Path.GetTempFileName()
+
+            try
+                let arr = InstrumentalArrangement.Load("instrumental.xml")
+                // The chords in the test file use six strings
+                arr.ChordTemplates.Clear()
+                arr.MetaData.ArrangementProperties.PathLead <- false
+                arr.MetaData.ArrangementProperties.PathBass <- true
+                arr.MetaData.Tuning.SetExtendedStringCount(5)
+                // Charter's tuning for A E A D G
+                [| -7s; -5s; -5s; -5s; -4s; 0s |].CopyTo(arr.MetaData.Tuning.Strings, 0)
+                arr.Save(xmlPath)
+                let bass =
+                    { testLead with
+                        RouteMask = RouteMask.Bass
+                        XmlPath = xmlPath
+                        ExtendedStringCount = Some 5
+                        Tuning = Array.copy arr.MetaData.Tuning.Strings }
+                let editedBass = { bass with Tuning = [| -3s; -3s; -3s; -3s; -2s; 0s |] }
+
+                let! (_, loaded: Instrumental) = saveAndLoad id bass
+                let! (_, loadedAgain: Instrumental) = saveAndLoad id loaded
+                let! (_, loadedEdited: Instrumental) = saveAndLoad id editedBass
+
+                Expect.equal loaded.Tuning [| -2s; 0s; 0s; 0s; 0s; 0s |] "Tuning is relative to standard bass tuning"
+                Expect.equal loadedAgain.Tuning loaded.Tuning "Tuning is only converted once"
+                Expect.equal loadedEdited.Tuning editedBass.Tuning "Edited tuning is the same"
+            finally
+                File.Delete xmlPath
+        }
+
         // Other programs may write a string count for standard arrangements, or one that does not match the tuning
         for routeMask, tuningLength, savedCount, expected in
             [ RouteMask.Lead, 6, 6, None

@@ -212,6 +212,15 @@ module Arrangement =
                 TuningPitch = Utils.centsToTuningPitch (float metadata.CentOffset) }
             |> normalizeTuning
 
+    /// Changes a bass tuning written by Charter to be relative to standard bass tuning, unless the tuning was edited in the project.
+    let internal normalizeUneditedTuning (inst: Instrumental) =
+        let metadata = MetaData.Read(inst.XmlPath)
+
+        if getExtendedStringCount metadata = inst.ExtendedStringCount && metadata.Tuning.Strings = inst.Tuning then
+            normalizeTuning inst
+        else
+            inst
+
     let getGroup = function
         | Instrumental i when i.ExtendedStringCount.IsSome -> ExtendedRange
         | Instrumental _ -> StandardRange
