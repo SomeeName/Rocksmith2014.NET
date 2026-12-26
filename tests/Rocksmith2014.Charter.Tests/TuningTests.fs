@@ -42,6 +42,25 @@ let tests =
 
                 Expect.sequenceEqual arr.MetaData.Tuning.Strings tuning "Tuning is correct"
 
+        testCase "Notes and chords on the extra strings are read" <| fun _ ->
+            let arr = (loadFixture "guitar7").Instrumentals.Head
+
+            Expect.sequenceEqual (arr.Levels[0].Notes |> Seq.map (fun note -> note.String)) [ 0y; 6y ] "Strings are correct"
+            Expect.sequenceEqual
+                arr.ChordTemplates[0].Frets
+                [ 1y; 3y; -1y; -1y; -1y; -1y; -1y ]
+                "Chord template has seven strings"
+
+        testCase "Bass techniques are read" <| fun _ ->
+            let arr = (loadFixture "bass4").Instrumentals.Head
+            let properties = arr.MetaData.ArrangementProperties
+
+            Expect.isTrue properties.PathBass "Is on the bass path"
+            Expect.isTrue properties.BassPick "Is played with a pick"
+            Expect.isTrue properties.SlapPop "Has slap and pop"
+            Expect.isTrue arr.Levels[0].Notes[0].IsSlap "First note is slapped"
+            Expect.isTrue arr.Levels[0].Notes[1].IsPluck "Second note is popped"
+
         testCase "Too many strings give an error" <| fun _ ->
             Expect.throwsT<CharterProjectException>
                 (fun () -> loadEdited "guitar7" "strings=\"7\"" "strings=\"9\"" |> ignore)
@@ -50,4 +69,9 @@ let tests =
             Expect.throwsT<CharterProjectException>
                 (fun () -> loadEdited "bass5" "strings=\"5\"" "strings=\"7\"" |> ignore)
                 "Seven string bass is not supported"
+
+        testCase "Chord on a string that does not exist gives an error" <| fun _ ->
+            Expect.throwsT<CharterProjectException>
+                (fun () -> loadEdited "guitar7" "frets=\"0=1,1=3\"" "frets=\"0=1,7=3\"" |> ignore)
+                "Eighth string is not there"
     ]
