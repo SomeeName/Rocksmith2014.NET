@@ -20,6 +20,10 @@
     <Compile Include="ProjectXml.fs" />
     <Compile Include="Tunings.fs" />
     <Compile Include="MetadataReader.fs" />
+    <Compile Include="ChordTemplates.fs" />
+    <Compile Include="SoundReader.fs" />
+    <Compile Include="PropertiesReader.fs" />
+    <Compile Include="StructureReader.fs" />
     <Compile Include="ArrangementReader.fs" />
     <Compile Include="CharterProject.fs" />
   </ItemGroup>

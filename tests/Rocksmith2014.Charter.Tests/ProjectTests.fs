@@ -62,7 +62,9 @@ let tests =
             expectError "not valid XML" (fun () -> loadEdited "vocals" "</project>" "")
 
         testCase "Invalid values give an error" <| fun _ ->
-            expectError "5 0/0" (fun () -> loadEdited "guitar6" "toneChange p=\"5 0/1" "toneChange p=\"5 0/0")
+            expectError "4 1/0" (fun () -> loadEdited "guitar6" "4 1/4" "4 1/0")
+            expectError "UNKNOWN" (fun () -> loadEdited "guitar6" "CHORUS" "UNKNOWN")
             expectError "UNKNOWN" (fun () -> loadEdited "guitar6" "E_DROP_D" "UNKNOWN")
             expectError "../Lead" (fun () -> loadEdited "guitar6" "type=\"Lead\"" "type=\"../Lead\"")
+            expectError "chord template 5" (fun () -> loadEdited "guitar6" "p=\"7 1/2\" templateId=\"1\"" "p=\"7 1/2\" templateId=\"5\"")
     ]

@@ -46,20 +46,22 @@ let read beats (arrangement: XElement) =
         | null -> fail "The project file has an arrangement without a tuning."
         | element -> Tunings.read element
 
-    let metadata = MetadataReader.read beats tuning arrangement
+    let eventPoints = listItems "eventPoints" arrangement
+    let templates = listItems "chordTemplates" arrangement |> List.map (ChordTemplates.read tuning)
 
-    metadata.ArrangementProperties <-
-        ArrangementProperties(
-            PathLead = (metadata.Arrangement = "Lead"),
-            PathRhythm = (metadata.Arrangement = "Rhythm"),
-            PathBass = (metadata.Arrangement = "Bass")
-        )
+    let metadata = MetadataReader.read beats tuning arrangement
+    metadata.ArrangementProperties <- PropertiesReader.read tuning arrangement
 
     let converted =
         InstrumentalArrangement(
             MetaData = metadata,
-            Ebeats = convertBeats beats
+            Ebeats = convertBeats beats,
+            Sections = StructureReader.readSections beats eventPoints,
+            Events = StructureReader.readEvents beats eventPoints,
+            ChordTemplates = ResizeArray templates,
+            Levels = ResizeArray(listItems "levels" arrangement |> List.mapi (SoundReader.readLevel beats (Array.ofList templates)))
         )
 
+    StructureReader.addPhrases beats arrangement eventPoints converted
     addTones beats arrangement converted.Tones
     converted
