@@ -1,13 +1,30 @@
-## x.x.x (Released 20xx-xx-xx)
+## 3.6.0 (Released 2026-12-26)
 
-- The program is now called DLC Builder Extended. It can be installed next to the original DLC Builder and uses the same settings.
-- Updated to .NET 10.
-- Projects of chart editors (.rscp and .dcproj) can be added in the same way as arrangement XML files. The created XML files are in the folder "DLC Builder" next to the project file.
+This is the first release of DLC Builder Extended, a fork of DLC Builder by iminashi. You can install it next to the original. Both use the same settings.
+
+**7/8 string guitar and 5/6 string bass**
+
+- You can now build and open songs with arrangements for seven- and eight-string guitar and five- and six-string bass. To play them you need the [RS Extended Range](https://github.com/SomeeName/rs-extended-range) mod.
+- Normal and extended arrangements go into one file. Without the mod, the game shows only the normal ones. With version 1.0.0-beta.10 of the mod or later, it shows all of them.
+- A song with only extended arrangements gets a file that ends in `_rsxr_p.psarc` and needs the mod.
+- If a path (lead, rhythm or bass) has a normal and an extended arrangement, the normal one has to be the main arrangement.
+- On the Mac you need the mod "Seven-String Guitar" from rearmed-mods instead. It can't read the shared file yet, so you only see the normal arrangements there. The Mac files have not been tested on a Mac yet.
+- Don't save projects with these arrangements in the original DLC Builder, because it doesn't know them.
+
+**Projects of chart editors**
+
+- Projects of chart editors (.rscp from Charter and .dcproj) can be added in the same way as arrangement XML files. The created XML files are in the folder "DLC Builder" next to the project file.
 - Tones, album art, volumes and other song information of a .dcproj project are used if they are not set yet.
-- Added a workaround for revorb failing on macOS.
-- Fixed an issue that prevented the program from working properly on systems with Thai culture settings.
+
+**Other changes**
+
+- The arrangement list is now divided into groups.
+- Small fixes in the main window, for example for small window sizes and for dropping .flac files on it.
+- Fixed two mistakes in the generated difficulty levels: chord notes on the wrong strings, and chords that were saved twice.
 - Added automatic removal of notes with zero sustain that follow a linknext note or chord (when "Apply Improvements" is enabled).
-- Updated the UI framework and various dependencies to the latest versions.
+- Fixed an issue that prevented the program from working properly on systems with Thai culture settings.
+- Added a workaround for revorb failing on macOS.
+- Updated to .NET 10, and the UI framework and other dependencies to the latest versions.
 
 ## 3.5.0 (Released 2025-07-24)
 
