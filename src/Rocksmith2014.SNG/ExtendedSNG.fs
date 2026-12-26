@@ -20,7 +20,15 @@ let private Version = 1uy
 [<Literal>]
 let private HeaderLength = 8
 
-let private isExtended instrument stringCount =
+/// The highest tuning offset the mod accepts, up or down.
+[<Literal>]
+let private MaxTuningOffset = 24s
+
+let isValidTuningOffset (offset: int16) =
+    offset >= -MaxTuningOffset && offset <= MaxTuningOffset
+
+/// Returns true if the instrument has more strings than normal and the mod supports it.
+let isExtended instrument stringCount =
     match instrument with
     | Instrument.Guitar -> stringCount = 7 || stringCount = 8
     | Instrument.Bass -> stringCount = 5 || stringCount = 6
@@ -56,6 +64,9 @@ let private validate instrument stringCount (sng: SNG) =
 
     let isValidBend (bend: BendData32) =
         bend.BendValues.Length = 32 && bend.UsedCount >= 0 && bend.UsedCount <= 32
+
+    if not (Array.forall isValidTuningOffset sng.MetaData.Tuning) then
+        failwith $"The tuning of each string must be from {-MaxTuningOffset} to {MaxTuningOffset}."
 
     for chord in sng.Chords do
         if [ chord.Frets.Length; chord.Fingers.Length; chord.Notes.Length ] |> List.exists ((<>) stringCount) then
@@ -139,4 +150,14 @@ let savePacked (output: Stream) (platform: Platform) (instrument: Instrument) (s
         memory.Position <- 0L
 
         do! SNG.pack memory output platform
+    }
+
+/// Saves a packed chart into the stream without encrypting it.
+let savePackedUnencrypted (output: Stream) (instrument: Instrument) (sng: SNG) =
+    async {
+        use memory = MemoryStreamPool.Default.GetStream()
+        write memory instrument sng
+        memory.Position <- 0L
+
+        do! SNG.packUnencrypted memory output
     }

@@ -9,8 +9,8 @@ type internal Header() =
     /// The length of a PSARC header in bytes (32).
     static member Length = 32
 
-    /// The file identifier string "PSAR".
-    member val Magic = "PSAR"
+    /// The file identifier string, "PSAR" or "PSXR" for packages of the RS Extended Range mod.
+    member val Magic = "PSAR" with get, set
 
     /// The major file version, should be 1.
     member val VersionMajor = 1us with get, set
@@ -41,7 +41,7 @@ type internal Header() =
 
     /// Writes a PSARC header into the writer.
     member this.Write(writer: IBinaryWriter) =
-        writer.WriteBytes "PSAR"B
+        writer.WriteBytes(Encoding.ASCII.GetBytes this.Magic)
         writer.WriteUInt16 this.VersionMajor
         writer.WriteUInt16 this.VersionMinor
         writer.WriteBytes "zlib"B

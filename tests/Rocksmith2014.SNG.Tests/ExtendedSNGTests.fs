@@ -3,6 +3,7 @@ module Rocksmith2014.SNG.Tests.ExtendedSNGTests
 open Expecto
 open Rocksmith2014.Common
 open Rocksmith2014.SNG
+open System
 open System.IO
 
 type Instrument = ExtendedSNG.Instrument
@@ -71,6 +72,31 @@ let extendedSngTests =
 
             Expect.sequenceEqual (unpacked.ToArray()) (File.ReadAllBytes(bassFile)) "Same bytes after unpacking"
         }
+
+        testAsync "Can save packed without encryption" {
+            let data = File.ReadAllBytes(bassFile)
+            let instrument, sng = readBytes data
+            use packed = new MemoryStream()
+
+            do! ExtendedSNG.savePackedUnencrypted packed instrument sng
+
+            let header = [| 0x4Auy; 0uy; 0uy; 0uy; 1uy; 0uy; 0uy; 0uy; yield! Array.zeroCreate 16 |]
+            let bytes = packed.ToArray()
+            Expect.sequenceEqual bytes[..23] header "Header has the unencrypted flag and an empty IV"
+            Expect.equal (BitConverter.ToInt32(bytes, 24)) data.Length "Unpacked length is correct"
+            Expect.sequenceEqual bytes[bytes.Length - 56 ..] (Array.zeroCreate 56) "Signature is empty"
+
+            use zipped = new MemoryStream(bytes[28 .. bytes.Length - 57])
+            use unpacked = new MemoryStream()
+            Compression.unzip zipped unpacked
+            Expect.sequenceEqual (unpacked.ToArray()) data "Same bytes after unpacking"
+        }
+
+        testCase "Refuses to write a tuning that the mod does not accept" <| fun _ ->
+            for offset in [ -25s; 25s ] do
+                expectWriteError "from -24 to 24" (fun sng ->
+                    let tuning = Array.updateAt 4 offset sng.MetaData.Tuning
+                    { sng with MetaData = { sng.MetaData with Tuning = tuning } })
 
         testCase "Refuses to write standard arrangements" <| fun _ ->
             let sng = SNG.readUnpackedFile "unpacked.sng"

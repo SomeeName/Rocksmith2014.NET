@@ -136,6 +136,24 @@ module SNG =
             writer.WriteBytes(Array.zeroCreate<byte> 56)
         }
 
+    /// Packs an SNG from the input stream into the output stream without encrypting it.
+    /// The game cannot load these without a mod.
+    let packUnencrypted (input: Stream) (output: Stream) =
+        async {
+            let header = 1
+            let writer = LittleEndianBinaryWriter(output) :> IBinaryWriter
+            writer.WriteInt32(0x4A)
+            writer.WriteInt32(header)
+            // Unused IV
+            writer.WriteBytes(Array.zeroCreate<byte> 16)
+
+            writer.WriteInt32(int32 input.Length)
+            do! Compression.asyncZip input output |> Async.AwaitTask
+
+            // Unused signature
+            writer.WriteBytes(Array.zeroCreate<byte> 56)
+        }
+
     /// Unpacks the given encrypted SNG file and saves it with an "_unpacked.sng" postfix.
     let unpackFile (path: string) (platform: Platform) =
         async {
@@ -187,6 +205,16 @@ module SNG =
             memory.Position <- 0L
 
             do! pack memory output platform
+        }
+
+    /// Saves an SNG (packed, not encrypted) into the given stream.
+    let savePackedUnencrypted (output: Stream) (sng: SNG) =
+        async {
+            use memory = MemoryStreamPool.Default.GetStream()
+            (sng :> IBinaryWritable).Write(LittleEndianBinaryWriter(memory))
+            memory.Position <- 0L
+
+            do! packUnencrypted memory output
         }
 
     /// Saves an SNG (packed/encrypted) with the given path.
