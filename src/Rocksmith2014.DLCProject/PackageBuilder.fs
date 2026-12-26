@@ -412,10 +412,10 @@ let buildPackages (targetPath: TargetPathType) (config: BuildConfig) (project: D
             failwith "Build config is for multiple platforms, but path given specifies platform!"
         | WithPlatformAndExtension path when
             packageType = ExtendedRangePackage && not (String.endsWith extendedRangeEnding path) ->
-            failwith $"The name of a package that needs the RS Extended Range mod has to end with %s{extendedRangeEnding}. Save the project and build a release package instead."
+            failwith $"The name of a package that needs the RS Extended Range mod has to end with %s{extendedRangeEnding}. Open the package with \"Import PSARC File\" instead of quick edit and build a release package."
         | WithPlatformAndExtension path when
             packageType <> ExtendedRangePackage && String.endsWith extendedRangeEnding path ->
-            failwith $"The name of a package that also works without the RS Extended Range mod can't end with %s{extendedRangeEnding}. Save the project and build a release package instead."
+            failwith $"The name of a package that also works without the RS Extended Range mod can't end with %s{extendedRangeEnding}. Open the package with \"Import PSARC File\" instead of quick edit and build a release package."
         | _ ->
             ()
 

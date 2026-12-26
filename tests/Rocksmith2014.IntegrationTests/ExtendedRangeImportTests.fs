@@ -216,8 +216,14 @@ let tests =
 
                 do! expectBroken "are missing" (remove chart)
                 do! expectBroken "are missing" (remove chart >> remove manifest)
+                do! expectBroken "is missing" (remove manifest)
+                // The marker in the manifest of a normal arrangement
+                do! expectBroken "are missing" (replaceText "_lead.json" "\"ArrangementName\"" "\"ExtendedRange\": { \"Version\": 1 }, \"ArrangementName\"")
                 do! expectBroken "does not match" (replaceText manifest "\"string7\": -3" "\"string7\": -2")
                 do! expectBroken "does not match" (replaceText manifest "\"ExtendedRange\"" "\"Unknown\"")
+                do! expectBroken "does not match" (replaceText manifest "\"Version\": 1" "\"Version\": 2")
+                do! expectBroken "does not match" (replaceText manifest "\"ArrangementName\": \"Lead\"" "\"ArrangementName\": \"Bass\"")
+                do! expectBroken "does not match" (replaceText manifest "\"PersistentID\": \"" "\"PersistentID\": \"0")
                 do! expectBroken "does not match" (replaceText ".hsan" "\"ExtendedRange\"" "\"Unknown\"")
             }
 

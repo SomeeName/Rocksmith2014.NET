@@ -59,13 +59,13 @@ let import progress (psarcPath: string) (targetDirectory: string) =
         let charts =
             sngs
             |> Array.map (fun (file, instrument, sng) ->
-                let attributes =
-                    fileAttributes
-                    |> Array.find (fun (mFile, _) ->
-                        Path.GetFileNameWithoutExtension(mFile) = Path.GetFileNameWithoutExtension(file))
-                    |> snd
+                let name = Path.GetFileNameWithoutExtension(file)
 
-                file, attributes, instrument, sng)
+                match fileAttributes |> Array.tryFind (fun (mFile, _) -> Path.GetFileNameWithoutExtension(mFile) = name) with
+                | Some(_, attributes) ->
+                    file, attributes, instrument, sng
+                | None ->
+                    failwith $"The package is broken. The manifest of the arrangement %s{name} is missing.")
 
         let! extendedHeaderEntries = getExtendedHeaderEntries psarc
 
