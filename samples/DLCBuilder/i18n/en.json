@@ -226,6 +226,7 @@
   "ConflictingVocals": "There are two conflicting vocals arrangements.\nOne needs to be set as Japanese.",
   "InvalidExtendedRangeStringCount": "The number of strings does not fit an arrangement.\nA bass can have 4 to 6 strings, and lead and rhythm guitar 6 to 8.",
   "InvalidExtendedRangeTuning": "The tuning of 7/8-string guitar and 5/6-string bass must be from -24 to 24 for each string.",
+  "ExtendedRangeMainArrangement": "A 7/8-string guitar or 5/6-string bass arrangement can't be the main arrangement if there is a normal arrangement for the same path.\nChange it to alternative and make the normal arrangement the main one.",
   "StringCount": "{0} Strings",
   "MissingBaseToneKey": "An arrangement in the project has an empty base tone key.",
   "SamePersistentID": "Multiple arrangements in the project have the same persistent ID.",

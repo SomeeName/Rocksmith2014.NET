@@ -47,4 +47,7 @@ let private convertEntry (entry: NamedEntry) =
 
 /// Converts a PSARC from PC to Mac platform.
 let pcToMac (psarc: PSARC) =
+    if psarc.Manifest |> List.exists (String.endsWith ".tpx") then
+        failwith "Packages with extended range arrangements only work on PC."
+
     psarc.Edit(EditOptions.Default, List.map convertEntry)

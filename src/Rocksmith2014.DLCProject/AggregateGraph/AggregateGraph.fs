@@ -29,9 +29,11 @@ let create (platform: Platform) (project: DLCProject) =
                 yield GraphItem.llid name CanonicalXmlSong "xml" [ Tag.Application; Tag.XML ]
 
             | _ ->
-                let canonical = $"/manifests/songs_dlc_%s{dlcName}"
+                let isHidden = DLCProject.isHidden project arrangement
+                let folder = if isHidden then "rsxr" else "manifests"
+                let canonical = $"/%s{folder}/songs_dlc_%s{dlcName}"
                 yield GraphItem.normal name canonical "json" [ Tag.Database; Tag.JsonDB ]
-                yield GraphItem.sng name platform
+                yield if isHidden then GraphItem.hiddenChart name else GraphItem.sng name platform
 
                 // Custom audio file
                 match arrangement with

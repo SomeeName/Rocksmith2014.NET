@@ -94,6 +94,16 @@ let tests =
             testCommonContents contents
         }
 
+        testTask "Package without extended range arrangements has no hidden entries" {
+            use psarc = PSARC.OpenFile(psarcPathWin)
+
+            use! stream = psarc.GetEntryStream "manifests/songs_dlc_integrationtest/songs_dlc_integrationtest.hsan"
+            let json = using (new StreamReader(stream)) (fun reader -> reader.ReadToEnd())
+
+            Expect.isFalse (json.Contains "RsxrEntries") "Header has no section for hidden entries"
+            Expect.isFalse (psarc.Manifest |> List.exists (String.startsWith "rsxr/")) "No hidden manifests"
+        }
+
         testTask "App ID file contains correct app ID" {
             use psarc = PSARC.OpenFile(psarcPathWin)
 

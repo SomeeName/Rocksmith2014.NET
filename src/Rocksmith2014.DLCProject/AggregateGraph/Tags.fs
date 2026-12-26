@@ -15,6 +15,7 @@ module Tag =
     let [<Literal>] HsanDB = "hsan-db"
     let [<Literal>] Application = "application"
     let [<Literal>] MusicgameSong = "musicgame-song"
+    let [<Literal>] PhysxTerrain = "physx-terrain"
     let [<Literal>] DDS = "dds"
     let [<Literal>] Image = "image"
     let [<Literal>] XML = "xml"

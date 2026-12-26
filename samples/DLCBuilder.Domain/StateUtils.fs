@@ -164,9 +164,6 @@ let addArrangements fileNames (state: State) =
     let results = Array.map (Arrangement.fromFile getBaseToneName) fileNames
     let t = state.Localizer
 
-    let countStandardRange =
-        List.filter (fun arr -> Arrangement.getGroup arr = StandardRange) >> List.length
-
     let shouldInclude arrangements arr =
         let count f = List.choose f arrangements |> List.length
 
@@ -174,7 +171,9 @@ let addArrangements fileNames (state: State) =
         | Showlights _ when count Arrangement.pickShowlights = 1 ->
             Error MaxShowlights
         // The game does not see extended range arrangements without the mod, so they do not count towards the limit
-        | Instrumental _ when Arrangement.getGroup arr = StandardRange && countStandardRange arrangements = 5 ->
+        | Instrumental _ when
+            Arrangement.getGroup arr = StandardRange
+            && DLCProject.countStandardRange arrangements = DLCProject.MaxStandardRangeArrangements ->
             Error MaxInstrumentals
         | Vocals _ when count Arrangement.pickVocals = 2 ->
             Error MaxVocals

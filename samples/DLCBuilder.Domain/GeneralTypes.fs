@@ -104,6 +104,7 @@ type BuildValidationError =
     | ConflictingVocals
     | InvalidExtendedRangeStringCount
     | InvalidExtendedRangeTuning
+    | ExtendedRangeMainArrangement
     | MissingBaseToneKey
     | SamePersistentID
 

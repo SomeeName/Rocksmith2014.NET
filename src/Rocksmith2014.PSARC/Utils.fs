@@ -30,10 +30,10 @@ let internal readToC (header: Header) (reader: IBinaryReader) =
 /// Returns true if the given named entry should not be zipped.
 let internal usePlain (entry: NamedEntry) =
     (* WEM -> Packed vorbis data, zipping usually pointless
-       SNG -> Already zlib packed
+       SNG, TPX -> Already zlib packed
        AppId -> Very small file (6-7 bytes), unpacked in official files
        7z -> Already compressed (found in cache.psarc) *)
-    List.exists (fun x -> String.endsWith x entry.Name) [ ".wem"; ".sng"; "appid"; "7z" ]
+    List.exists (fun x -> String.endsWith x entry.Name) [ ".wem"; ".sng"; ".tpx"; "appid"; "7z" ]
 
 /// Returns a file stream for a temporary file that will be deleted when the stream is closed.
 let getTempFileStream () =

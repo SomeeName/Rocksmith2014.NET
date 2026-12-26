@@ -46,7 +46,19 @@ type DLCProject =
           Arrangements = []
           Tones = [] }
 
+/// The kind of package a project is built into.
+type PackageType =
+    | StandardPackage
+    /// The extended range arrangements are hidden from a game without the RS Extended Range mod.
+    | SharedPackage
+    /// Only the RS Extended Range mod can load the package.
+    | ExtendedRangePackage
+
 module DLCProject =
+    /// The game crashes if a song has more standard range guitar and bass arrangements.
+    [<Literal>]
+    let MaxStandardRangeArrangements = 5
+
     type InstrumentalDto() =
         member val ID: Guid = Guid.NewGuid() with get, set
         member val XML: string = String.Empty with get, set
@@ -367,6 +379,27 @@ module DLCProject =
     let hasExtendedRange (project: DLCProject) =
         project.Arrangements
         |> List.exists (fun arr -> Arrangement.getGroup arr = ExtendedRange)
+
+    /// Returns the number of standard range guitar and bass arrangements.
+    let countStandardRange (arrangements: Arrangement list) =
+        arrangements
+        |> List.filter (fun arr -> Arrangement.getGroup arr = StandardRange)
+        |> List.length
+
+    /// Returns the kind of package the project is built into.
+    let getPackageType (project: DLCProject) =
+        let standardCount = countStandardRange project.Arrangements
+
+        if not (hasExtendedRange project) then
+            StandardPackage
+        elif standardCount > 0 && standardCount <= MaxStandardRangeArrangements then
+            SharedPackage
+        else
+            ExtendedRangePackage
+
+    /// Returns true if the arrangement is hidden from a game without the RS Extended Range mod.
+    let isHidden (project: DLCProject) (arrangement: Arrangement) =
+        Arrangement.getGroup arrangement = ExtendedRange && getPackageType project = SharedPackage
 
     /// Updates the tone names for the instrumental arrangements in the project from the XML files.
     let updateToneInfo (project: DLCProject) =

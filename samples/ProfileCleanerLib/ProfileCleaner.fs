@@ -42,8 +42,7 @@ let private readIDs (path: string) =
         let! manifest = Manifest.fromJsonStream headerStream
 
         let ids, songKeys =
-            manifest.Entries
-            |> Map.toList
+            Manifest.getAllEntries manifest
             |> List.map (fun (id, entry) -> id, entry.Attributes.SongKey)
             |> List.unzip
 
