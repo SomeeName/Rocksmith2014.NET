@@ -59,11 +59,12 @@ type FixedComboBox() =
         let getter: 't -> IEnumerable = fun c -> c.Items
         let setter: 't * IEnumerable -> unit = fun (c, v) ->
             let wasSelected = c.SelectedItem
+            // The old selection can disappear when the items are set, which is not a change by the user
+            c.NoNotify <- true
             c.ItemsSource <- v
             if notNull wasSelected && items |> Seq.cast<obj> |> Seq.contains wasSelected then
-                c.NoNotify <- true
                 c.SelectedItem <- wasSelected
-                c.NoNotify <- false
+            c.NoNotify <- false
 
         AttrBuilder<'t>.CreateProperty<IEnumerable>
             ("DataItems", items, ValueSome getter, ValueSome setter, ValueNone)

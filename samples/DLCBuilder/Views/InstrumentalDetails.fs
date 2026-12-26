@@ -30,8 +30,13 @@ let private enablePriorityChange arrangements priority inst =
 let private tuningTextBox dispatch (tuning: int16 array) (stringIndex: int) =
     FixedTextBox.create [
         TextBox.margin (2., 0.)
-        TextBox.minWidth 40.
-        TextBox.width 40.
+        TextBox.minWidth 32.
+        if tuning.Length > 6 then
+            // Eight boxes have to fit when the window has its smallest size
+            TextBox.width 32.
+            TextBox.padding (4., 6.)
+        else
+            TextBox.width 40.
         FixedTextBox.text (string tuning[stringIndex])
         FixedTextBox.onTextChanged (fun text ->
             match Int16.TryParse(text) with

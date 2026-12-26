@@ -116,9 +116,9 @@ type MainWindow(commandLineArgs: string array) as this =
                 base.WindowDecorations <- WindowDecorations.BorderOnly
                 base.ExtendClientAreaTitleBarHeightHint <- -1.
 
-                Some(TitleBarButtons(this)), 640.0
+                Some(TitleBarButtons(this)), 680.0
             else
-                None, 670.0
+                None, 710.0
 
         base.MinWidth <- 970.0
         base.MinHeight <- minHeight
