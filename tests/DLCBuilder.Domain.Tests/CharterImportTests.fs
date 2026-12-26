@@ -13,8 +13,9 @@ let private withProject name (edit: string -> string) test =
     let directory = Directory.CreateTempSubdirectory().FullName
 
     try
-        let path = Path.Combine(directory, "project.rscp")
-        File.WriteAllText(path, edit (File.ReadAllText $"{name}.rscp"))
+        let extension = if name = "dotcharter" then "dcproj" else "rscp"
+        let path = Path.Combine(directory, $"project.{extension}")
+        File.WriteAllText(path, edit (File.ReadAllText $"{name}.{extension}"))
         test directory path
     finally
         Directory.Delete(directory, recursive = true)
@@ -91,6 +92,16 @@ let tests =
 
                 Expect.isTrue vocals.Japanese "Vocals are Japanese")
 
+        testCase "DotCharter project is added" <| fun _ ->
+            withProject "dotcharter" id (fun _ path ->
+                let state, _ = Main.update (AddArrangements [| path |]) initialState
+
+                Expect.equal
+                    (getFileNames state)
+                    [ "dlcb_Bass_2.xml"; "dlcb_Lead_1.xml"; "dlcb_Vocals_1_Main.xml"; "dlcb_Vocals_2_Track2.xml" ]
+                    "Files are correct"
+                Expect.equal state.Modal NoModal "There is no error")
+
         testCase "Existing files are not replaced" <| fun _ ->
             withProject "guitar6" id (fun directory path ->
                 let existingFile = Path.Combine(directory, "dlcb_Lead_1.xml")
@@ -165,13 +176,13 @@ let tests =
 
         testCase "Dropped project is added like an arrangement file" <| fun _ ->
             let messages =
-                StateUtils.handleFilesDrop initialState.Config [ "project.rscp"; "arr.xml"; "tone.tone2014.xml" ]
+                StateUtils.handleFilesDrop initialState.Config [ "project.rscp"; "project.dcproj"; "arr.xml"; "tone.tone2014.xml" ]
                 |> Cmd.batch
                 |> getMessages
 
             Expect.equal
                 messages
-                [ AddArrangements [| "project.rscp"; "arr.xml" |]; ImportTonesFromFile "tone.tone2014.xml" ]
+                [ AddArrangements [| "project.rscp"; "project.dcproj"; "arr.xml" |]; ImportTonesFromFile "tone.tone2014.xml" ]
                 "Messages are correct"
 
         testCase "Dropped audio file is set before the project is added" <| fun _ ->

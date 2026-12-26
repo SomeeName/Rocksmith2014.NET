@@ -1,6 +1,6 @@
 ﻿{
   "UnknownArrangementError": "非 Rocksmith 2014 编排。",
-  "CharterImportError": "无法导入 Charter 项目。",
+  "CharterImportError": "无法导入编辑器项目。",
   "EofExtVocalsFileError": "此人声文件无法使用。\n请使用文件名中不包含 '_EXT' 的常规 XML 文件。",
   "Select": "选择",
   "SelectAudioFile": "选择音频文件",
@@ -165,7 +165,7 @@
   "WavOggFlacFiles": "音频文件",
   "WemFiles": "Wwise 音频文件",
   "XMLFiles": "Rocksmith 编排文件",
-  "ArrangementFiles": "Rocksmith 编排和 Charter 项目",
+  "ArrangementFiles": "Rocksmith 编排、Charter 和 DotCharter 项目",
   "ImageFiles": "图像文件",
   "DDSFiles": "DDS 纹理文件",
   "ProfileFiles": "_PRFLDB 文件",

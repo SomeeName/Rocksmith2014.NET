@@ -1,6 +1,6 @@
 ﻿{
   "UnknownArrangementError": "ロックスミス2014のアレンジファイルではない。",
-  "CharterImportError": "Charterプロジェクトをインポートできませんでした。",
+  "CharterImportError": "エディターのプロジェクトをインポートできませんでした。",
   "EofExtVocalsFileError": "このボーカルXMLファイルが使用する事ができません。\nファイル名に「_EXT」が入っていないXMLファイルを使いましょう。",
   "Select": "選択",
   "SelectAudioFile": "オーディオファイルを開く",
@@ -169,7 +169,7 @@
   "WavOggFlacFiles": "オーディオファイル",
   "WemFiles": "Wwiseオーディオファイル",
   "XMLFiles": "ロックスミスアレンジ",
-  "ArrangementFiles": "ロックスミスアレンジとCharterプロジェクト",
+  "ArrangementFiles": "ロックスミスアレンジとCharter・DotCharterプロジェクト",
   "ImageFiles": "イメージ",
   "DDSFiles": "DDSテクスチャ",
   "ProfileFiles": "_PRFLDBファイル",

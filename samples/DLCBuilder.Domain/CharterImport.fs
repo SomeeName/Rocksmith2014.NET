@@ -1,4 +1,4 @@
-/// Converts project files of the chart editor Charter into arrangement XML files.
+/// Converts project files of the chart editors Charter and DotCharter into arrangement XML files.
 module DLCBuilder.CharterImport
 
 open Rocksmith2014.Charter
@@ -10,6 +10,11 @@ open System.IO
 type ImportedProject =
     { ArrangementFiles: string array
       AudioFile: string option }
+
+let isProjectFile path =
+    match path with
+    | HasExtension (".rscp" | ".dcproj") -> true
+    | _ -> false
 
 /// Letters that the font of the game does not have are replaced with the ones without accents.
 let private cleanText (text: string) =

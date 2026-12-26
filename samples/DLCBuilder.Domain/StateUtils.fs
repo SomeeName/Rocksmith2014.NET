@@ -325,11 +325,11 @@ let showModal state modal =
 
     { state with Modal = newModal }
 
-/// Adds the arrangements from XML files and Charter projects.
+/// Adds the arrangements from XML files and projects of Charter and DotCharter.
 /// Returns also the audio file if one of the projects has it and it is not set already.
 let addArrangementsAndCharterProjects fileNames (state: State) =
     let charterProjects, xmlFiles =
-        fileNames |> Array.partition (function HasExtension ".rscp" -> true | _ -> false)
+        fileNames |> Array.partition CharterImport.isProjectFile
 
     let results =
         charterProjects
@@ -365,7 +365,7 @@ let handleFilesDrop config paths =
         paths
         |> Seq.toArray
         |> Array.partition (fun x ->
-            String.endsWith ".rscp" x
+            CharterImport.isProjectFile x
             || String.endsWith "xml" x
                && not (String.endsWith "tone2014.xml" x || String.endsWith "dlc.xml" x))
 
