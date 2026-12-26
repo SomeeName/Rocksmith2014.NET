@@ -104,6 +104,12 @@ type ArrangementLoadError =
     | FailedWithException of failedFile: string * exn
     | EofExtVocalsFile of failedFile: string
 
+/// The groups in the arrangement list, in the order they are shown.
+type ArrangementGroup =
+    | StandardRange
+    | ExtendedRange
+    | Other
+
 module Arrangement =
     /// Returns the master ID of an arrangement.
     let getMasterId = function
@@ -186,16 +192,25 @@ module Arrangement =
     let internal readExtendedStringCount (xmlPath: string) =
         MetaData.Read(xmlPath) |> getExtendedStringCount
 
+    let getGroup = function
+        | Instrumental i when i.ExtendedStringCount.IsSome -> ExtendedRange
+        | Instrumental _ -> StandardRange
+        | Vocals _ | Showlights _ -> Other
+
     /// Returns the comparable values for sorting arrangements.
-    let sorter = function
-        | Instrumental i ->
-            LanguagePrimitives.EnumToValue(i.RouteMask), LanguagePrimitives.EnumToValue(i.Priority)
-        | Vocals v when not v.Japanese ->
-            5, 0
-        | Vocals _ ->
-            6, 0
-        | Showlights _ ->
-            7, 0
+    let sorter arr =
+        let route, priority =
+            match arr with
+            | Instrumental i ->
+                LanguagePrimitives.EnumToValue(i.RouteMask), LanguagePrimitives.EnumToValue(i.Priority)
+            | Vocals v when not v.Japanese ->
+                5, 0
+            | Vocals _ ->
+                6, 0
+            | Showlights _ ->
+                7, 0
+
+        getGroup arr, route, priority
 
     /// Loads an arrangement from a file.
     /// Function `createBaseToneName` is used for an instrumental arrangement if the file does not define a base tone.

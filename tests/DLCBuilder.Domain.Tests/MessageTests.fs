@@ -140,6 +140,17 @@ let messageTests =
             Expect.isTrue wasCalled "TryLoad was called"
             Expect.isSome newState.AlbumArtLoadTime "Load time has a value"
 
+        testCase "ProjectLoaded groups arrangements and keeps the order inside each group" <| fun _ ->
+            let bonus = Instrumental { testLead with Priority = ArrangementPriority.Bonus }
+            let lead = Instrumental testLead
+            let extended = Instrumental { testLead with ExtendedStringCount = Some 7 }
+            let project = { DLCProject.Empty with Arrangements = [ Vocals testVocals; extended; bonus; lead ] }
+
+            let newState, _ = Main.update (ProjectLoaded(project, FromFile String.Empty)) initialState
+
+            Expect.equal newState.Project.Arrangements [ bonus; lead; extended; Vocals testVocals ] "Correct order"
+            Expect.equal newState.SavedProject newState.Project "Project does not have unsaved changes"
+
         testCase "SetAlbumArt calls IBitmapLoader TryLoad" <| fun _ ->
             let mutable wasCalled = false
             let bitmapLoaderMock =

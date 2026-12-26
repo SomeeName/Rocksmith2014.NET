@@ -35,6 +35,8 @@
   "PostBuildCopyTargetDialogTitle": "Select Target Directory",
   "CouldNotFindTonesError": "Could not find any tones.",
   "Arrangements": "Arrangements",
+  "ExtendedRangeGroup": "Extended Range",
+  "OtherArrangementsGroup": "Other",
   "SelectArrangementPrompt": "Select an arrangement to edit its details",
   "NewToneMenuItem": "_New Tone",
   "FromProfileMenuItem": "From _Profile...",

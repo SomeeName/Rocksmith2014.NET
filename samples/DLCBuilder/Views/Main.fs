@@ -14,6 +14,42 @@ open System
 open DLCBuilder
 open Media
 
+let private groupTitle group =
+    DockPanel.create [
+        DockPanel.margin (8., 6., 6., 2.)
+        DockPanel.children [
+            locText group [
+                TextBlock.fontSize 12.
+                TextBlock.foreground "#afafaf"
+                TextBlock.margin (0., 0., 6., 0.)
+            ]
+            Rectangle.create [
+                Rectangle.height 1.
+                Rectangle.fill Brushes.Gray
+                Rectangle.verticalAlignment VerticalAlignment.Center
+            ]
+        ]
+    ]
+
+/// Creates the arrangement at the index, with a title above it if it is the first one of its group.
+let private groupedArrangement state dispatch index arr =
+    let group = Arrangement.getGroup arr
+    let isFirstOfGroup =
+        index = 0 || Arrangement.getGroup state.Project.Arrangements[index - 1] <> group
+
+    StackPanel.create [
+        StackPanel.children [
+            if isFirstOfGroup then
+                match group with
+                // The list already has a title for these
+                | StandardRange -> ()
+                | ExtendedRange -> groupTitle "ExtendedRangeGroup"
+                | Other -> groupTitle "OtherArrangementsGroup"
+
+            Templates.arrangement state dispatch index arr
+        ]
+    ] |> generalize
+
 let private arrangementList state dispatch =
     ListBoxEx.create [
         // Long tuning names are wrapped instead
@@ -24,7 +60,7 @@ let private arrangementList state dispatch =
         ListBoxEx.onItemDeleted (fun () -> DeleteSelectedArrangement |> dispatch)
         ListBoxEx.children (
             state.Project.Arrangements
-            |> List.mapi (Templates.arrangement state dispatch))
+            |> List.mapi (groupedArrangement state dispatch))
     ]
 
 let private validationIcon state dispatch (issues: Issue list) =
