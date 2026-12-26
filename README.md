@@ -38,6 +38,10 @@ Console app for fixing empty Japanese titles in PSARCs created with a buggy vers
 
 Contains functionality for converting between wav, ogg and wem files, creating preview audio files and calculating volume values.
 
+### Charter
+
+Contains functionality for reading project files of the chart editor [Charter](https://github.com/Lordszynencja/Charter).
+
 ### Common
 
 Contains various types and functions used by the other libraries. Also has functionality for reading and writing profile files.
