@@ -1,0 +1,220 @@
+module ExtendedRangeBuildingTests
+
+open Expecto
+open System
+open System.IO
+open System.Text
+open Rocksmith2014.Common
+open Rocksmith2014.Common.Manifest
+open Rocksmith2014.DLCProject
+open Rocksmith2014.DLCProject.PackageBuilder
+open Rocksmith2014.PSARC
+open Rocksmith2014.SNG
+open Rocksmith2014.XML
+
+let private buildDir =
+    Path.Combine(AppContext.BaseDirectory, "build_extended")
+
+let private packagePath = Path.Combine(buildDir, "test_v1_rsxr_p.psarc")
+
+let private config = { PackageBuildingTests.buildConfig with Platforms = [ PC ] }
+
+let private manifestDir = "manifests/songs_dlc_integrationtest"
+
+let private eightStringTuning = [| -2s; 0s; 0s; 0s; 0s; 0s; 0s; 0s |]
+let private editedEightStringTuning = [| -2s; 0s; 0s; 0s; 0s; 0s; 1s; -3s |]
+// The tuning that Charter writes for A E A D G
+let private charterBassTuning = [| -7s; -5s; -5s; -5s; -4s |]
+// The bass tuning after the low tuning fix
+let private editedBassTuning = [| 10s; 12s; 12s; 12s; 12s |]
+
+/// Creates an extended range arrangement from an arrangement of the test project.
+let private createArrangement sourceName targetName (tuning: int16 array) =
+    let xml = InstrumentalArrangement.Load(Path.Combine(AppContext.BaseDirectory, "project", sourceName))
+    xml.MetaData.Tuning.SetExtendedStringCount(tuning.Length)
+    tuning.CopyTo(xml.MetaData.Tuning.Strings, 0)
+
+    let path = Path.Combine(buildDir, targetName)
+    xml.Save(path)
+
+    match Arrangement.fromFile (fun _ _ -> "guitar") path with
+    | Ok(Instrumental inst, _) -> inst
+    | _ -> failwith $"Loading {targetName} failed."
+
+let private createEightString () =
+    let inst = createArrangement "arr_lead_RS2.xml" "eight.xml" eightStringTuning
+    { inst with Priority = ArrangementPriority.Alternative; Tuning = editedEightStringTuning }
+
+let private createBass () =
+    let inst = createArrangement "arr_bass_RS2.xml" "bass.xml" charterBassTuning
+    { inst with
+        Priority = ArrangementPriority.Alternative
+        BaseTone = "bass"
+        TuningPitch = 220.
+        Tuning = Array.map ((+) 12s) inst.Tuning }
+
+let private loadProject arrangements =
+    task {
+        let! project = DLCProject.load PackageBuildingTests.projectPath
+        return { project with Arrangements = project.Arrangements @ List.map Instrumental arrangements }
+    }
+
+let private buildProject targetPath config project =
+    buildPackages targetPath config project |> Async.StartAsTask
+
+/// Reading extended range packages is not supported yet, so the magic is changed before the package is read.
+let private openPackage () =
+    let data = File.ReadAllBytes packagePath
+    "PSAR"B.CopyTo(data, 0)
+    PSARC.Read(new MemoryStream(data))
+
+let private getEntry (psarc: PSARC) name =
+    task {
+        use memory = new MemoryStream()
+        do! psarc.InflateFile(name, memory)
+        return memory.ToArray()
+    }
+
+/// Checks that a chart is not encrypted and returns its unpacked data.
+let private getChart psarc name =
+    task {
+        let! (data: byte array) = getEntry psarc $"songs/bin/generic/integrationtest_{name}.sng"
+        Expect.equal (BitConverter.ToInt32(data, 4)) 1 $"{name} is compressed and not encrypted"
+
+        use packed = new MemoryStream(data[28..])
+        use unpacked = new MemoryStream()
+        Compression.unzip packed unpacked
+        Expect.equal (BitConverter.ToInt32(data, 24)) (int unpacked.Length) $"{name} has the correct length"
+        return unpacked.ToArray()
+    }
+
+let private getManifestAttributes (psarc: PSARC) name =
+    task {
+        use! stream = psarc.GetEntryStream $"{manifestDir}/integrationtest_{name}.json"
+        let! manifest = (Manifest.fromJsonStream stream).AsTask()
+        return Manifest.getSingletonAttributes manifest
+    }
+
+let private expectBuildError expected targetPath config project =
+    task {
+        let! result = buildPackages targetPath config project |> Async.Catch |> Async.StartAsTask
+
+        match result with
+        | Choice1Of2 _ -> failwith "Expected an error."
+        | Choice2Of2 ex -> Expect.stringContains ex.Message expected "Correct error"
+    }
+
+let private targetPath = WithoutPlatformOrExtension(Path.Combine(buildDir, "test_v1"))
+
+[<Tests>]
+let tests =
+    testSequenced <| testList "Extended Range Package Building Tests" [
+        testTask "One package is built with all the arrangements" {
+            if Directory.Exists(buildDir) then Directory.Delete(buildDir, true)
+            Directory.CreateDirectory(buildDir) |> ignore
+
+            let! project = loadProject [ createEightString (); createBass () ]
+            let! (paths: string array, _) = buildProject targetPath config project
+
+            Expect.equal paths [| packagePath |] "Name of the package is correct"
+            Expect.hasLength (Directory.GetFiles(buildDir, "*.psarc")) 1 "Only one package was built"
+
+            let header = File.ReadAllBytes(packagePath)[..31]
+            Expect.equal (Encoding.ASCII.GetString header[..3]) "PSXR" "Magic is correct"
+            Expect.sequenceEqual header[28..] [| 0uy; 0uy; 0uy; 0uy |] "Table of contents is not encrypted"
+        }
+
+        testTask "Package contains correct files" {
+            use psarc = openPackage ()
+
+            for name in [ "lead"; "lead2"; "bass"; "bass2"; "vocals"; "jvocals" ] do
+                Expect.contains psarc.Manifest $"songs/bin/generic/integrationtest_{name}.sng" "Chart exists"
+                Expect.contains psarc.Manifest $"{manifestDir}/integrationtest_{name}.json" "Manifest exists"
+
+            Expect.contains psarc.Manifest "appid.appid" "App ID exists"
+            Expect.contains psarc.Manifest "gamexblocks/nsongs/integrationtest.xblock" "X-block exists"
+            Expect.hasLength (List.distinct psarc.Manifest) psarc.Manifest.Length "No duplicate names"
+        }
+
+        for name, instrument, tuning in
+            [ "lead2", ExtendedSNG.Instrument.Guitar, editedEightStringTuning
+              "bass2", ExtendedSNG.Instrument.Bass, editedBassTuning ] do
+            testTask $"{tuning.Length} string {instrument} has the edited tuning in the chart and the manifests" {
+                use psarc = openPackage ()
+
+                let! (chart: byte array) = getChart psarc name
+                let header = [| yield! "SNXR"B; 1uy; uint8 instrument; uint8 tuning.Length; 0uy |]
+                Expect.sequenceEqual chart[..7] header "Header of the chart is correct"
+
+                use stream = new MemoryStream(chart)
+                let _, sng = ExtendedSNG.read stream
+                Expect.sequenceEqual sng.MetaData.Tuning tuning "Tuning in the chart is correct"
+                Expect.isGreaterThan sng.Levels.Length 1 "Chart has DD levels"
+
+                let! (attributes: Attributes) = getManifestAttributes psarc name
+                use! headerStream = psarc.GetEntryStream $"{manifestDir}/songs_dlc_integrationtest.hsan"
+                let! (headers: Manifest) = (Manifest.fromJsonStream headerStream).AsTask()
+                let headerAttributes = headers.Entries[attributes.PersistentID].Attributes
+
+                for attr in [ attributes; headerAttributes ] do
+                    Expect.equal attr.ExtendedRange (Some ExtendedRangeMarker.Current) "Manifest has the marker"
+                    Expect.sequenceEqual (attr.Tuning.Value.ToArray()) tuning "Tuning in the manifest is correct"
+                    let isBass = (instrument = ExtendedSNG.Instrument.Bass)
+                    Expect.equal (attr.ArrangementName = "Bass") isBass "Arrangement name is correct"
+            }
+
+        testTask "Standard arrangements in the package have standard charts and manifests" {
+            use psarc = openPackage ()
+
+            for name in [ "lead"; "bass" ] do
+                let! (chart: byte array) = getChart psarc name
+                use stream = new MemoryStream(chart)
+                let sng = SNG.Read(BinaryReaders.LittleEndianBinaryReader(stream))
+                let! (attributes: Attributes) = getManifestAttributes psarc name
+
+                Expect.equal stream.Position stream.Length "The whole chart was read"
+                Expect.hasLength sng.MetaData.Tuning 6 "Chart has six strings"
+                Expect.isNone attributes.ExtendedRange "Manifest does not have the marker"
+                Expect.hasLength (attributes.Tuning.Value.ToArray()) 6 "Manifest has six strings"
+
+            for name in [ "vocals"; "jvocals" ] do
+                let! (chart: byte array) = getChart psarc name
+                Expect.isNonEmpty chart "Vocals can be unpacked"
+        }
+
+        testTask "Show lights can be generated from an eight string arrangement" {
+            let! project = loadProject []
+            let vocals = project.Arrangements |> List.filter (Arrangement.pickVocals >> Option.isSome)
+            let project = { project with Arrangements = Instrumental(createEightString ()) :: vocals }
+
+            let! _ = buildProject (WithoutPlatformOrExtension(Path.Combine(buildDir, "only_extended"))) config project
+
+            Expect.isTrue (File.Exists(Path.Combine(buildDir, "auto_showlights.xml"))) "Show lights were generated"
+            Expect.isTrue (File.Exists(Path.Combine(buildDir, "only_extended_rsxr_p.psarc"))) "Package was built"
+        }
+
+        testTask "Mac package is refused" {
+            let! project = loadProject [ createEightString () ]
+            do! expectBuildError "only be built for PC" targetPath { config with Platforms = [ PC; Mac ] } project
+        }
+
+        testTask "Package name without the extended range ending is refused" {
+            let! project = loadProject [ createEightString () ]
+            let path = Path.Combine(buildDir, "other_p.psarc")
+            do! expectBuildError "_rsxr_p.psarc" (WithPlatformAndExtension path) config project
+            Expect.isFalse (File.Exists path) "No file was created"
+        }
+
+        testTask "XML file with another number of strings is refused" {
+            let eightString = createEightString ()
+
+            for count in [ None; Some 7 ] do
+                let! project = loadProject [ { eightString with ExtendedStringCount = count } ]
+                do! expectBuildError "number of strings is not the same" targetPath config project
+        }
+
+        testTask "Tuning that is out of range is refused" {
+            let! project = loadProject [ { createEightString () with Tuning = Array.replicate 8 -25s } ]
+            do! expectBuildError "from -24 to 24" targetPath config project
+        }
+    ]

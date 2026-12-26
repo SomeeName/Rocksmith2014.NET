@@ -324,12 +324,13 @@ module DLCProject =
                 { project.AudioPreviewFile with
                     Path = rel project.AudioPreviewFile.Path } }
 
-    /// The tuning of a bass has six values for any string count, so a missing count has to be read from the XML file.
-    let private addMissingStringCount (arr: Arrangement) =
+    /// A project saved by an older version can have an extended range bass without a string count.
+    /// Its tuning can be wrong as well, so both are read from the XML file.
+    let private readMissingStringCount (arr: Arrangement) =
         match arr with
         | Instrumental inst when Arrangement.isFourStringBass inst && File.Exists(inst.XmlPath) ->
             try
-                Instrumental { inst with ExtendedStringCount = Arrangement.readExtendedStringCount inst.XmlPath }
+                Instrumental(Arrangement.readExtendedTuning inst)
             with _ ->
                 // The project can still be opened if the XML file is invalid
                 arr
@@ -354,8 +355,13 @@ module DLCProject =
             use file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan ||| FileOptions.Asynchronous)
             let! project = JsonSerializer.DeserializeAsync<Dto>(file, options)
             let project = toAbsolutePaths (Path.GetDirectoryName(path)) (fromDto project)
-            return { project with Arrangements = List.map addMissingStringCount project.Arrangements }
+            return { project with Arrangements = List.map readMissingStringCount project.Arrangements }
         }
+
+    /// Returns true if the project has arrangements that need the RS Extended Range mod.
+    let hasExtendedRange (project: DLCProject) =
+        project.Arrangements
+        |> List.exists (fun arr -> Arrangement.getGroup arr = ExtendedRange)
 
     /// Updates the tone names for the instrumental arrangements in the project from the XML files.
     let updateToneInfo (project: DLCProject) =

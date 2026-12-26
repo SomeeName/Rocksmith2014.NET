@@ -219,12 +219,18 @@ let sngFileToXml (sngFile: string) (targetFile: string) (platform: Platform) =
 let xmlFileToSng (xmlFile: string) (targetFile: string) (platform: Platform) =
     async {
         let arr = InstrumentalArrangement.Load(xmlFile)
-        let sng = xmlToSng arr
         let tuning = arr.MetaData.Tuning
+        let instrument = ExtendedTuning.getInstrument tuning.ExtendedStringCount
+
+        if instrument = ExtendedSNG.Instrument.Bass then
+            let normalized = ExtendedTuning.normalizeBassTuning tuning.ExtendedStringCount tuning.Strings
+            normalized.CopyTo(tuning.Strings, 0)
+
+        let sng = xmlToSng arr
 
         if tuning.IsExtendedRange then
             use file = File.Create(targetFile)
-            do! ExtendedSNG.savePacked file platform (ExtendedTuning.getInstrument tuning) sng
+            do! ExtendedSNG.savePacked file platform instrument sng
         else
             do! SNG.savePackedFile targetFile platform sng
     }

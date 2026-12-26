@@ -100,6 +100,30 @@ let tests =
                     File.Delete(path)
             }
 
+        for count, charterTuning, expected in
+            [ 5, [| -5s; -5s; -5s; -5s; -4s; 0s |], [| 0s; 0s; 0s; 0s; 0s; 0s |]
+              6, [| -7s; -5s; -5s; -5s; -4s; -4s |], [| -2s; 0s; 0s; 0s; 0s; 0s |] ] do
+            test $"Bass tuning written by Charter is converted for {count} strings" {
+                let path = Path.GetTempFileName()
+
+                try
+                    let arr = InstrumentalArrangement.Load("instrumental.xml")
+                    arr.MetaData.ArrangementProperties.PathLead <- false
+                    arr.MetaData.ArrangementProperties.PathBass <- true
+                    arr.ChordTemplates.Clear()
+                    arr.MetaData.Tuning.SetExtendedStringCount(count)
+                    charterTuning.CopyTo(arr.MetaData.Tuning.Strings, 0)
+                    arr.Save(path)
+
+                    match Arrangement.fromFile createBaseToneName path with
+                    | Ok(Instrumental inst, _) ->
+                        Expect.sequenceEqual inst.Tuning expected "Tuning is relative to standard bass tuning"
+                    | _ ->
+                        failwith "Loading failed"
+                finally
+                    File.Delete(path)
+            }
+
         test "Invalid file returns an error" {
             let result = Arrangement.fromFile createBaseToneName "test.bnk"
 

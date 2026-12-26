@@ -23,9 +23,11 @@ let private isBeam (x: ShowLight) = x.IsBeam()
 let private isFog (x: ShowLight) = x.IsFog()
 
 /// Creates a MIDI note from an SNG note.
-let private toMidiNote (sng: SNG) (note: Note) =
+let private toMidiNote (isExtendedRange: bool) (sng: SNG) (note: Note) =
     let midiValue =
         match note.ChordId with
+        | -1 when isExtendedRange ->
+            Midi.toExtendedMidiNote (int note.StringIndex) note.Fret sng.MetaData.Tuning sng.MetaData.CapoFretId
         | -1 ->
             Midi.toMidiNote (int note.StringIndex) note.Fret sng.MetaData.Tuning sng.MetaData.CapoFretId false
         | chordId ->
@@ -36,14 +38,14 @@ let private toMidiNote (sng: SNG) (note: Note) =
     { Time = note.Time; Note = midiValue }
 
 /// Creates MIDI notes of all the notes in the highest difficulty level.
-let private getMidiNotes (sng: SNG) =
+let private getMidiNotes (isExtendedRange: bool) (sng: SNG) =
     sng.PhraseIterations
     |> Array.collect (fun pi ->
         let maxDifficulty = sng.Phrases[pi.PhraseId].MaxDifficulty
 
         sng.Levels[maxDifficulty].Notes
         |> Array.filter (isWithinPhraseIteration pi)
-        |> Array.map (toMidiNote sng))
+        |> Array.map (toMidiNote isExtendedRange sng))
 
 /// Returns a random fog note.
 let rec private getRandomFogNote (excludeNote: byte) =
@@ -93,10 +95,10 @@ let generateFogNotes (sng: SNG) =
     |> snd
 
 /// Generates beam notes from the notes in the SNG.
-let generateBeamNotes (sng: SNG) =
+let generateBeamNotes (isExtendedRange: bool) (sng: SNG) =
     let minTime = 0.35f
 
-    ([], getMidiNotes sng)
+    ([], getMidiNotes isExtendedRange sng)
     ||> Array.fold (fun acc midi ->
         let beamNote = getBeamNote midi.Note
 
@@ -141,7 +143,7 @@ let private validateShowLights (songLength: float32) (slList: ShowLight list) =
 /// Generates show lights.
 let generate (sngs: (Arrangement * SNG) list) =
     // Select an instrumental arrangement to generate the show lights from
-    let _, sng =
+    let arr, sng =
         sngs
         |> List.tryFind (function
             | Instrumental i, _ ->
@@ -154,8 +156,10 @@ let generate (sngs: (Arrangement * SNG) list) =
             |> Option.defaultWith (fun () ->
                 failwith "An instrumental arrangement is required for generating showlights."))
 
+    let isExtendedRange = Arrangement.getGroup arr = ExtendedRange
+
     [ yield! generateFogNotes sng
-      yield! generateBeamNotes sng
+      yield! generateBeamNotes isExtendedRange sng
       yield! generateLaserNotes sng ]
     |> validateShowLights sng.MetaData.SongLength
     |> List.sortBy (fun x -> x.Time)

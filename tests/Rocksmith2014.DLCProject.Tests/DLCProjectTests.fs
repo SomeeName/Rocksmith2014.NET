@@ -93,6 +93,19 @@ let dlcProjectTests =
             Expect.equal loaded.ExtendedStringCount (Some 5) "String count is correct"
         }
 
+        testTask "Edited bass tuning is not changed when the project is loaded" {
+            let bass =
+                { testLead with
+                    RouteMask = RouteMask.Bass
+                    ExtendedStringCount = Some 5
+                    // Looks like a tuning written by Charter
+                    Tuning = [| -3s; -3s; -3s; -3s; -2s; 0s |] }
+
+            let! (_, loaded: Instrumental) = saveAndLoad id bass
+
+            Expect.equal loaded.Tuning bass.Tuning "Tuning is the same"
+        }
+
         testTask "String count of standard arrangement is not saved" {
             let! (json: string, loaded: Instrumental) = saveAndLoad id testLead
 
@@ -100,7 +113,7 @@ let dlcProjectTests =
             Expect.isNone loaded.ExtendedStringCount "Arrangement is not extended range"
         }
 
-        testTask "Missing string count of extended range bass is read from the XML file" {
+        testTask "Missing string count and tuning of extended range bass are read from the XML file" {
             let xmlPath = Path.GetTempFileName()
 
             try
@@ -110,12 +123,15 @@ let dlcProjectTests =
                 arr.MetaData.ArrangementProperties.PathLead <- false
                 arr.MetaData.ArrangementProperties.PathBass <- true
                 arr.MetaData.Tuning.SetExtendedStringCount(5)
+                // Charter's tuning for B E A D G
+                [| -5s; -5s; -5s; -5s; -4s; 0s |].CopyTo(arr.MetaData.Tuning.Strings, 0)
                 arr.Save(xmlPath)
-                let bass = { testLead with RouteMask = RouteMask.Bass; XmlPath = xmlPath }
+                let bass = { testLead with RouteMask = RouteMask.Bass; XmlPath = xmlPath; Tuning = Array.replicate 6 -5s }
 
                 let! (_, loaded: Instrumental) = saveAndLoad id bass
 
                 Expect.equal loaded.ExtendedStringCount (Some 5) "String count is correct"
+                Expect.equal loaded.Tuning (Array.zeroCreate 6) "Tuning is relative to standard bass tuning"
             finally
                 File.Delete xmlPath
         }

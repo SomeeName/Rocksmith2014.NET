@@ -185,6 +185,17 @@ let basicFixTests =
             Expect.equal templates[0].Frets[1] -1y "String was removed from first chord template"
             Expect.sequenceContainsOrder templates[1].Frets [| 0y; 0y; 0y; -1y; -1y; -1y; |] "Second chord template was not modified"
 
+        testCase "Muted note on a string that does not exist is removed from a chord" <| fun _ ->
+            let notes = ResizeArray [ Note(String = 0y, Fret = 3y); Note(String = 6y, IsFretHandMute = true) ]
+            let level = Level(Chords = ResizeArray [ Chord(ChordNotes = notes) ])
+            let template = ChordTemplate("", "", Array.replicate 6 -1y, [| 3y; -1y; -1y; -1y; -1y; -1y |])
+            let arr = InstrumentalArrangement(Levels = ResizeArray [ level ], ChordTemplates = ResizeArray [ template ])
+
+            BasicFixes.removeMutedNotesFromChords arr
+
+            Expect.hasLength level.Chords[0].ChordNotes 1 "Muted note was removed"
+            Expect.equal template.Frets[0] 3y "Chord template was not changed"
+
         testCase "Redundant anchors are removed" <| fun _ ->
             let anchors = ![
                 Anchor(1y, 1000, 4y)

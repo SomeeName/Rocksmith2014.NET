@@ -22,24 +22,22 @@ let toMidiNote (string: int) (fret: sbyte) (tuning: int16 array) (capo: sbyte) (
 
     addFret (standardTuningMidiNotes[string] + int tuning[string] + offset) fret capo
 
-/// Returns the MIDI note of each open string of an extended range arrangement.
-let private getExtendedOpenNotes (tuning: Tuning) =
-    let offsets = ExtendedTuning.getOffsets tuning
-
-    let standardNotes =
-        match ExtendedTuning.getInstrument tuning with
-        | ExtendedSNG.Instrument.Bass -> Array.truncate offsets.Length sixStringBassMidiNotes
+/// Creates a MIDI note for an extended range arrangement. The tuning must have a value for each string.
+let toExtendedMidiNote (string: int) (fret: sbyte) (tuning: int16 array) (capo: sbyte) =
+    let standardNote =
+        match ExtendedTuning.getInstrument tuning.Length with
+        | ExtendedSNG.Instrument.Bass -> sixStringBassMidiNotes[string]
         // Seven string guitar does not have the lowest string
-        | _ -> Array.skip (eightStringGuitarMidiNotes.Length - offsets.Length) eightStringGuitarMidiNotes
+        | _ -> eightStringGuitarMidiNotes[string + eightStringGuitarMidiNotes.Length - tuning.Length]
 
-    Array.map2 (fun note offset -> note + int offset) standardNotes offsets
+    addFret (standardNote + int tuning[string]) fret capo
 
 /// Maps the array of frets into an array of MIDI notes.
 let mapToMidiNotes (metaData: MetaData) (frets: sbyte array) =
     let toNote =
         if metaData.Tuning.IsExtendedRange then
-            let openNotes = getExtendedOpenNotes metaData.Tuning
-            fun string fret -> addFret openNotes[string] fret metaData.Capo
+            let offsets = ExtendedTuning.getOffsets metaData.Tuning
+            fun string fret -> toExtendedMidiNote string fret offsets metaData.Capo
         else
             fun string fret ->
                 toMidiNote string fret metaData.Tuning.Strings metaData.Capo metaData.ArrangementProperties.PathBass
