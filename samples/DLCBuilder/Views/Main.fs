@@ -220,8 +220,6 @@ let private arrangementPanel state dispatch =
                                         PathIcon.height 16.
                                     ])
                                 Button.onClick (fun _ -> Dialog.AddArrangements |> ShowDialog |> dispatch)
-                                // 5 instrumentals, 2 vocals, 1 showlights
-                                Button.isEnabled (state.Project.Arrangements.Length < 8)
                                 ToolTip.tip (translate "AddArrangementToolTip")
                             ]
 

@@ -131,8 +131,23 @@ let createToneKeyFromTitleAndArrangmentName title arrangementName =
         let titleLower = t.Replace("-", "").ToLowerInvariant()
         $"%s{titleLower}_%s{arrangementName}"
 
+/// Sorts the arrangements and puts them into the project. The same arrangement stays selected.
+let private setSortedArrangements arrangements (state: State) =
+    let arrangements = List.sortBy Arrangement.sorter arrangements
+
+    let selectedIndex =
+        getSelectedArrangement state
+        |> Option.bind (fun selected ->
+            arrangements
+            |> List.tryFindIndex (fun arr -> Arrangement.getId arr = Arrangement.getId selected))
+        |> Option.defaultValue -1
+
+    { state with
+        Project = { state.Project with Arrangements = arrangements }
+        SelectedArrangementIndex = selectedIndex }
+
 /// Adds the arrangements from the given filenames into the project in the state.
-let addArrangements fileNames state =
+let addArrangements fileNames (state: State) =
     let getBaseToneName (metadata: Rocksmith2014.XML.MetaData) (routeMask: RouteMask) =
         let arrName = routeMask.ToString().ToLowerInvariant()
         let getDefault () = $"%s{arrName}_base"
@@ -149,26 +164,47 @@ let addArrangements fileNames state =
     let results = Array.map (Arrangement.fromFile getBaseToneName) fileNames
     let t = state.Localizer
 
+    let countStandardRange =
+        List.filter (fun arr -> Arrangement.getGroup arr = StandardRange) >> List.length
+
     let shouldInclude arrangements arr =
         let count f = List.choose f arrangements |> List.length
 
         match arr with
         | Showlights _ when count Arrangement.pickShowlights = 1 ->
             Error MaxShowlights
-        | Instrumental _ when count Arrangement.pickInstrumental = 5 ->
+        // The game does not see extended range arrangements without the mod, so they do not count towards the limit
+        | Instrumental _ when Arrangement.getGroup arr = StandardRange && countStandardRange arrangements = 5 ->
             Error MaxInstrumentals
         | Vocals _ when count Arrangement.pickVocals = 2 ->
             Error MaxVocals
         | _ ->
             Ok arr
 
-    let mainArrangementExists newInst arrangements =
-        arrangements
-        |> List.choose Arrangement.pickInstrumental
-        |> List.exists (fun oldInst ->
-            newInst.RouteMask = oldInst.RouteMask
-            && newInst.Priority = oldInst.Priority
-            && oldInst.Priority = ArrangementPriority.Main)
+    let makeAlternative = function
+        | Instrumental inst -> Instrumental { inst with Priority = ArrangementPriority.Alternative }
+        | arr -> arr
+
+    // Prevents multiple main arrangements of the same type
+    let addInstrumental newInst arrangements =
+        let newArr = Instrumental newInst
+
+        let isSameMain = function
+            | Instrumental oldInst ->
+                newInst.RouteMask = oldInst.RouteMask
+                && newInst.Priority = oldInst.Priority
+                && oldInst.Priority = ArrangementPriority.Main
+            | _ ->
+                false
+
+        match List.tryFind isSameMain arrangements with
+        | None ->
+            newArr :: arrangements
+        // Without the mod, the game needs the standard arrangement as the main one
+        | Some oldMain when Arrangement.getGroup oldMain = ExtendedRange && Arrangement.getGroup newArr = StandardRange ->
+            newArr :: List.map (fun arr -> if isSameMain arr then makeAlternative arr else arr) arrangements
+        | Some _ ->
+            makeAlternative newArr :: arrangements
 
     let createErrorMsg (path: string) error =
         $"%s{Path.GetFileName path}:\n%s{error}"
@@ -179,9 +215,8 @@ let addArrangements fileNames state =
             match result with
             | Ok (arr, _) ->
                 match shouldInclude arrs arr with
-                | Ok (Instrumental inst) when mainArrangementExists inst arrs ->
-                    // Prevent multiple main arrangements of the same type
-                    Instrumental { inst with Priority = ArrangementPriority.Alternative } :: arrs, errors
+                | Ok (Instrumental inst) ->
+                    addInstrumental inst arrs, errors
                 | Ok arr ->
                     arr :: arrs, errors
                 | Error error ->
@@ -208,7 +243,8 @@ let addArrangements fileNames state =
             (state.Project, metadata)
             ||> Option.fold (fun project md -> Utils.addMetadata md state.Config.CharterName project)
 
-        { state with Project = { project with Arrangements = List.sortBy Arrangement.sorter arrangements } }
+        { state with Project = project }
+        |> setSortedArrangements arrangements
 
     if errors.IsEmpty then
         newState
@@ -244,14 +280,7 @@ let addJapaneseVocals (xmlPath: string) (state: State) =
               MasterId = RandomGenerator.next () }
             |> Vocals
 
-        let updatedProject =
-            let arrangements =
-                japaneseVocals :: state.Project.Arrangements
-                |> List.sortBy Arrangement.sorter
-
-            { state.Project with Arrangements = arrangements }
-
-        { state with Project = updatedProject },
+        setSortedArrangements (japaneseVocals :: state.Project.Arrangements) state,
         Cmd.ofMsg (AddStatusMessage (state.Localizer.Translate "ArrangementWasAddedToProject"))
 
 /// Applies the low tuning fix to the selected arrangement.
