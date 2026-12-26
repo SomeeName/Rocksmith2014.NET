@@ -385,6 +385,32 @@ let messageTests =
             | _ ->
                 failwith "Wrong arrangement type"
 
+        testCase "Extended range arrangements do not count towards the limit of five" <| fun _ ->
+            let standard = Instrumental testLead
+            let extended = Instrumental { testLead with ExtendedStringCount = Some 7 }
+
+            let addTo arrangements =
+                let state = { initialState with Project = { initialState.Project with Arrangements = arrangements } }
+                let newState, _ = Main.update (AddArrangements [| "instrumental.xml" |]) state
+                newState
+
+            let added = addTo (List.replicate 4 standard @ List.replicate 3 extended)
+            let refused = addTo (List.replicate 5 standard)
+
+            Expect.hasLength added.Project.Arrangements 8 "Fifth standard arrangement was added"
+            Expect.equal added.Modal NoModal "No error is shown"
+            Expect.hasLength refused.Project.Arrangements 5 "Sixth standard arrangement was not added"
+            Expect.notEqual refused.Modal NoModal "Error is shown"
+
+        testCase "AddArrangements keeps the same arrangement selected" <| fun _ ->
+            let project = { initialState.Project with Arrangements = [ Vocals testVocals ] }
+            let state = { initialState with Project = project; SelectedArrangementIndex = 0 }
+
+            let newState, _ = Main.update (AddArrangements [| "instrumental.xml" |]) state
+
+            Expect.hasLength newState.Project.Arrangements 2 "Arrangement was added"
+            Expect.equal newState.SelectedArrangementIndex 1 "Vocals are still selected"
+
         testCase "Tone collection is not closed when a tone is added to the project" <| fun _ ->
             let toneApi =
                 { new IOfficialTonesApi with
