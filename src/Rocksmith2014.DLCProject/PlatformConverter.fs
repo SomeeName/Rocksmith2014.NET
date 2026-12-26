@@ -33,12 +33,12 @@ let private convertSNG (data: Stream) =
         do! SNG.pack unpacked data Mac
     }
 
-let private convertEntry (entry: NamedEntry) =
+let private convertEntry (isEncrypted: bool) (entry: NamedEntry) =
     match entry.Name with
     | Contains "audio/windows" ->
         { entry with Name = entry.Name.Replace("audio/windows", "audio/mac") }
     | Contains "bin/generic" ->
-        convertSNG entry.Data |> Async.RunSynchronously
+        if isEncrypted then convertSNG entry.Data |> Async.RunSynchronously
         { entry with Name = entry.Name.Replace("bin/generic", "bin/macos") }
     | EndsWith "aggregategraph.nt" ->
         { entry with Data = convertGraph entry.Data }
@@ -47,7 +47,6 @@ let private convertEntry (entry: NamedEntry) =
 
 /// Converts a PSARC from PC to Mac platform.
 let pcToMac (psarc: PSARC) =
-    if psarc.IsExtendedRange || psarc.Manifest |> List.exists (String.endsWith ".tpx") then
-        failwith "Packages with extended range arrangements only work on PC."
-
-    psarc.Edit(EditOptions.Default, List.map convertEntry)
+    // The charts in a package for the RS Extended Range mod are not encrypted
+    let isEncrypted = not psarc.IsExtendedRange
+    psarc.Edit(EditOptions.Default, List.map (convertEntry isEncrypted))

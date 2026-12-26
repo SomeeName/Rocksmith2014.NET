@@ -26,13 +26,6 @@ let private getArtistAndTitle project =
 
     {| Artist = artist; Title = title |}
 
-/// The RS Extended Range mod is only for PC, so the Mac package is left out if a PC package is built.
-let getPlatforms (config: Configuration) (project: DLCProject) =
-    if DLCProject.hasExtendedRange project && config.ReleasePlatforms.Contains PC then
-        [ PC ]
-    else
-        Set.toList config.ReleasePlatforms
-
 /// Returns an async task for building packages for release.
 let build (openProject: string option) (config: Configuration) (project: DLCProject) =
     async {
@@ -54,7 +47,7 @@ let build (openProject: string option) (config: Configuration) (project: DLCProj
             |> PackageBuilder.WithoutPlatformOrExtension
 
         let buildConfig =
-            BuildConfig.create Release config (Some releaseDir) project (getPlatforms config project)
+            BuildConfig.create Release config (Some releaseDir) project (Set.toList config.ReleasePlatforms)
 
         let! packagePaths, toneKeysMap = PackageBuilder.buildPackages path buildConfig project
 

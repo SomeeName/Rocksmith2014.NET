@@ -33,7 +33,7 @@ let create (platform: Platform) (project: DLCProject) =
                 let folder = if isHidden then "rsxr" else "manifests"
                 let canonical = $"/%s{folder}/songs_dlc_%s{dlcName}"
                 yield GraphItem.normal name canonical "json" [ Tag.Database; Tag.JsonDB ]
-                yield if isHidden then GraphItem.hiddenChart name else GraphItem.sng name platform
+                yield if isHidden then GraphItem.hiddenChart name platform else GraphItem.sng name platform
 
                 // Custom audio file
                 match arrangement with

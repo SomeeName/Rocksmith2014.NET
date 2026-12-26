@@ -376,7 +376,7 @@ module DLCProject =
         }
 
     /// Returns true if the project has arrangements that need the RS Extended Range mod.
-    let hasExtendedRange (project: DLCProject) =
+    let private hasExtendedRange (project: DLCProject) =
         project.Arrangements
         |> List.exists (fun arr -> Arrangement.getGroup arr = ExtendedRange)
 

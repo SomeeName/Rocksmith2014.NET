@@ -187,13 +187,4 @@ let tests =
             // With more than five, the package needs the mod
             let sixStandard = List.init 6 (fun _ -> { alternative with PersistentId = Guid.NewGuid() })
             Expect.isOk (validateWith (guitar 7 :: sixStandard)) "Package that needs the mod"
-
-        testCase "Mac package is left out for extended range arrangements" <| fun _ ->
-            let extendedProject = { validProject with Arrangements = [ Instrumental(guitar 7) ] }
-            let getPlatforms platforms project =
-                ReleasePackageBuilder.getPlatforms { Configuration.Default with ReleasePlatforms = set platforms } project
-
-            Expect.equal (getPlatforms [ PC; Mac ] extendedProject) [ PC ] "Only PC"
-            Expect.equal (getPlatforms [ Mac ] extendedProject) [ Mac ] "Mac is kept, so that the build shows an error"
-            Expect.hasLength (getPlatforms [ PC; Mac ] validProject) 2 "Both platforms for a standard project"
     ]

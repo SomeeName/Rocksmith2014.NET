@@ -431,7 +431,6 @@
   "AutomaticPreviewCreation": "Creating preview audio...",
   "WemConversionComplete": "Wem conversion completed.",
   "BuildPackageComplete": "Package building completed.",
-  "BuildCompleteWithoutMac": "Package building completed.\n\nNo Mac package was built, because 7/8-string guitar and 5/6-string bass only work on PC.",
   "BuildNewTestVersionComplete": "Package building completed.\n\nA new test version \"{0}\" was created.",
   "ValidationComplete": "Validation completed.",
   "PsarcUnpackComplete": "PSARC unpacking completed.",
