@@ -108,7 +108,7 @@ type MainWindow(commandLineArgs: string array) as this =
         use iconData = embeddedProvider.GetFileInfo("Assets/icon.ico").CreateReadStream()
 
         base.Icon <- WindowIcon(iconData)
-        base.Title <- "Rocksmith 2014 DLC Builder"
+        base.Title <- AppVersion.programName
 
         let customTitleBar, minHeight =
             if OperatingSystem.IsWindowsVersionAtLeast(10) then

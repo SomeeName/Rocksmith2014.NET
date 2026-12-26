@@ -7,8 +7,8 @@
     <Platforms>x64</Platforms>
     <Authors>iminashi</Authors>
     <NeutralLanguage>en</NeutralLanguage>
-    <Product>Rocksmith 2014 DLC Builder</Product>
-    <AssemblyTitle>Rocksmith 2014 DLC Builder</AssemblyTitle>
+    <Product>DLC Builder Extended</Product>
+    <AssemblyTitle>DLC Builder Extended</AssemblyTitle>
     <Copyright>Copyright © 2021</Copyright>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <WarnOn>1182;3390;$(WarnOn)</WarnOn>

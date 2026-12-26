@@ -441,7 +441,7 @@
   "ViewReadMeMenuItem": "查看自述文件 (_R)",
   "ViewReleaseNotesMenuItem": "查看发行说明 (_N)",
   "ViewCrashLogMenuItem": "查看崩溃日志 (_V)",
-  "AboutMenuItem": "关于 DLC Builder (_A)",
+  "AboutMenuItem": "关于 DLC Builder Extended (_A)",
   "ProgramVersion": "版本：{0}",
   "GitHubPage": "GitHub 页面",
   "AboutDisclaimer": "本软件为开源软件，与 Ubisoft® 或 Rocksmith™ 团队无关。",

@@ -1,20 +1,23 @@
-# Libraries for Rocksmith 2014 CDLC
+# DLC Builder Extended
 
-![Tests (Linux)](https://github.com/SomeeName/Rocksmith2014.NET/actions/workflows/test.yml/badge.svg) ![Release](https://github.com/SomeeName/Rocksmith2014.NET/actions/workflows/release.yml/badge.svg)
+![Tests (Linux)](https://github.com/SomeeName/dlc-builder-extended/actions/workflows/test.yml/badge.svg) ![Release](https://github.com/SomeeName/dlc-builder-extended/actions/workflows/release.yml/badge.svg)
 
-.NET libraries for Rocksmith 2014 custom DLC creation. Based largely on the [Song Creator Toolkit for Rocksmith](https://github.com/rscustom/rocksmith-custom-song-toolkit).
+A desktop app for making custom songs (CDLC) for Rocksmith 2014, for Windows, macOS and Linux.
 
-## Samples
+This is a fork of [DLC Builder](https://github.com/iminashi/Rocksmith2014.NET) by iminashi. It adds:
 
-### DLC Builder
+- Arrangements for seven- and eight-string guitar and five- and six-string bass. To play them you need the [RS Extended Range](https://github.com/SomeeName/rs-extended-range) mod.
+- Import of [Charter](https://github.com/Lordszynencja/Charter) and DotCharter projects.
 
 ![DLC Builder screenshot](./.github/images/screenshot.png)
 
-Cross-platform desktop app for creating CDLC.
+- [How to use it](samples/DLCBuilder/README.md)
+- [Release notes](samples/DLCBuilder/RELEASE_NOTES.md)
+- [Downloads](https://github.com/SomeeName/dlc-builder-extended/releases)
 
-- [More information](https://github.com/iminashi/Rocksmith2014.NET/blob/main/samples/DLCBuilder/README.md)
-- [Release Notes](https://github.com/iminashi/Rocksmith2014.NET/blob/main/samples/DLCBuilder/RELEASE_NOTES.md)
-- [Downloads](https://github.com/iminashi/Rocksmith2014.NET/releases)
+You can install it next to the original DLC Builder. Both use the same settings.
+
+## Other Tools
 
 ### Misc Tools
 
@@ -24,15 +27,17 @@ Cross-platform desktop app mainly for testing the functionality of the libraries
 
 Console app for removing obsolete IDs from profile files.
 
-- [More information](https://github.com/iminashi/Rocksmith2014.NET/blob/main/samples/ProfileDebloater/README.md)
+- [More information](samples/ProfileDebloater/README.md)
 
 ### Empty Title Fix
 
 Console app for fixing empty Japanese titles in PSARCs created with a buggy version of the Toolkit.
 
-- [More information](https://github.com/iminashi/Rocksmith2014.NET/blob/main/samples/EmptyTitleFix/README.md)
+- [More information](samples/EmptyTitleFix/README.md)
 
 ## Libraries
+
+The .NET libraries that the app is built on. They are based largely on the [Song Creator Toolkit for Rocksmith](https://github.com/rscustom/rocksmith-custom-song-toolkit).
 
 ### Audio
 

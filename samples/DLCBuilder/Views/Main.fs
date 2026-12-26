@@ -464,7 +464,7 @@ let view (customTitleBar: TitleBarButtons option) (window: Window) (state: State
 
             $"%s{dot}%s{state.Project.ArtistName.Value} - %s{state.Project.Title.Value}", project
         | None ->
-            "Rocksmith 2014 DLC Builder", String.Empty
+            AppVersion.programName, String.Empty
 
     if customTitleBar.IsNone then
         window.Title <- title

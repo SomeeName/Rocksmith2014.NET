@@ -87,7 +87,7 @@ let createZipArchive (platform: TargetPlatform) =
         | Windows ->
             "dlcbuilder-win"
         | MacOS ->
-            "DLC Builder.app"
+            "DLC Builder Extended.app"
         | Linux ->
             "dlcbuilder-linux"
 
