@@ -1,6 +1,7 @@
 ﻿{
   "UnknownArrangementError": "Not a Rocksmith 2014 arrangement.",
   "CharterImportError": "The project of the chart editor could not be imported.",
+  "ToneInProjectError": "The tone \"{0}\" of the project can't be used.",
   "EofExtVocalsFileError": "This vocals file cannot be used.\nUse the regular XML file which does not include '_EXT' in the filename.",
   "Select": "Select",
   "SelectAudioFile": "Select audio file",

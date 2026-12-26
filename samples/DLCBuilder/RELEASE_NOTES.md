@@ -2,6 +2,7 @@
 
 - Updated to .NET 10.
 - Project files of the chart editors Charter (.rscp) and DotCharter (.dcproj) can be added in the same way as arrangement XML files.
+- Tones, album art, volumes and other song information of a DotCharter project are used if they are not set yet.
 - Added a workaround for revorb failing on macOS.
 - Fixed an issue that prevented the program from working properly on systems with Thai culture settings.
 - Added automatic removal of notes with zero sustain that follow a linknext note or chord (when "Apply Improvements" is enabled).

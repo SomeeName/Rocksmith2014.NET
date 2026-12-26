@@ -325,8 +325,94 @@ let showModal state modal =
 
     { state with Modal = newModal }
 
+let getOptionalWemConversionCmd state audioPath =
+    if state.Config.AutoAudioConversion then
+        let wemFileExists = Path.ChangeExtension(audioPath, ".wem") |> File.Exists
+        let conversionAlreadyInProgress =
+            state.RunningTasks
+            |> Set.exists (function
+                | WemConversion files ->
+                    files |> Array.contains audioPath
+                | _ ->
+                    false)
+
+        if not wemFileExists && not conversionAlreadyInProgress then
+            Cmd.ofMsg (ConvertAudioToWem [| audioPath |] |> ToolsMsg)
+        else
+            Cmd.none
+    else
+        Cmd.none
+
+/// Sets the audio file and the preview file that belongs to it.
+let setAudioPath audioPath (project: DLCProject) =
+    let previewPath =
+        if String.IsNullOrEmpty project.AudioPreviewFile.Path then
+            Utils.determinePreviewPath audioPath
+        else
+            project.AudioPreviewFile.Path
+
+    { project with
+        AudioFile = { project.AudioFile with Path = audioPath }
+        AudioPreviewFile = { project.AudioPreviewFile with Path = previewPath } }
+
+/// Adds the song information of an imported project that was not set before the import.
+let private addSongInformation (before: DLCProject) (imported: CharterImport.ImportedProject) (project: DLCProject) =
+    let info = imported.SongInformation
+    let importedKey = info.DLCKey |> Option.map StringValidator.dlcKey |> Option.bind Option.ofString
+
+    { project with
+        DLCKey =
+            match importedKey with
+            | Some key when String.IsNullOrWhiteSpace before.DLCKey -> key
+            | _ -> project.DLCKey
+        ArtistName =
+            match imported.ArtistName with
+            | Some name when before.ArtistName.IsEmpty && name.Value = project.ArtistName.Value -> name
+            | _ -> project.ArtistName
+        JapaneseTitle = project.JapaneseTitle |> Option.orElse info.JapaneseTitle
+        JapaneseArtistName = project.JapaneseArtistName |> Option.orElse info.JapaneseArtistName
+        AudioPreviewStartTime = project.AudioPreviewStartTime |> Option.orElse info.PreviewStartTime }
+
+/// Adds the tones of imported projects, except when the project already has a tone with the same key.
+let private addImportedTones (imported: CharterImport.ImportedProject list) (state: State) =
+    let existingKeys = state.Project.Tones |> List.map (fun tone -> tone.Key) |> Set.ofList
+
+    imported
+    |> List.collect (fun project -> project.Tones)
+    |> List.distinctBy (fun tone -> tone.Key)
+    |> List.filter (fun tone -> not (existingKeys.Contains tone.Key))
+    |> addTones false state
+
+let private addImportedAudio (imported: CharterImport.ImportedProject list) (state: State) =
+    let audio =
+        imported
+        |> List.tryPick (fun project -> project.AudioFile |> Option.map (fun path -> path, project.SongInformation))
+
+    match audio with
+    | Some (path, info) when String.IsNullOrEmpty state.Project.AudioFile.Path ->
+        match info.AudioVolume with
+        | Some volume ->
+            // SetAudioFile would replace the volumes of the project with calculated ones
+            let project = setAudioPath path state.Project
+
+            let previewVolume =
+                match info.PreviewVolume with
+                | Some volume when String.IsNullOrEmpty state.Project.AudioPreviewFile.Path -> volume
+                | _ -> project.AudioPreviewFile.Volume
+
+            let project =
+                { project with
+                    AudioFile = { project.AudioFile with Volume = volume }
+                    AudioPreviewFile = { project.AudioPreviewFile with Volume = previewVolume } }
+
+            { state with Project = project }, Cmd.batch [ getOptionalWemConversionCmd state path; Cmd.ofMsg ReadAudioLength ]
+        | None ->
+            state, Cmd.ofMsg (SetAudioFile path)
+    | _ ->
+        state, Cmd.none
+
 /// Adds the arrangements from XML files and projects of Charter and DotCharter.
-/// Returns also the audio file if one of the projects has it and it is not set already.
+/// The song information, audio, album art and tones of the projects are used if they are not set already.
 let addArrangementsAndCharterProjects fileNames (state: State) =
     let charterProjects, xmlFiles =
         fileNames |> Array.partition CharterImport.isProjectFile
@@ -342,9 +428,18 @@ let addArrangementsAndCharterProjects fileNames (state: State) =
                 Error $"%s{Path.GetFileName path}:\n%s{message}\n%s{ex.Message}")
 
     let imported = results |> List.choose (function Ok project -> Some project | Error _ -> None)
-    let errors = results |> List.choose (function Error error -> Some error | Ok _ -> None)
+    let importErrors = results |> List.choose (function Error error -> Some error | Ok _ -> None)
+
+    let toneErrors =
+        imported
+        |> List.collect (fun project -> project.ToneErrors)
+        |> List.map (fun (key, error) ->
+            let message = state.Localizer.TranslateFormat("ToneInProjectError", [| key |])
+            $"%s{message}\n%s{error}")
+
+    let errors = importErrors @ toneErrors
     let importedFiles = imported |> List.map (fun project -> project.ArrangementFiles) |> Array.concat
-    let newState = addArrangements (Array.append xmlFiles importedFiles) state
+    let newState = addArrangements (Array.append xmlFiles importedFiles) state |> addImportedTones imported
 
     let newState =
         if errors.IsEmpty then
@@ -352,13 +447,21 @@ let addArrangementsAndCharterProjects fileNames (state: State) =
         else
             showModal newState (ErrorMessage(String.concat "\n\n" errors, None))
 
-    let audioFile =
-        if String.IsNullOrEmpty state.Project.AudioFile.Path then
-            imported |> List.tryPick (fun project -> project.AudioFile)
-        else
-            None
+    let newState =
+        match imported with
+        | first :: _ -> { newState with Project = addSongInformation state.Project first newState.Project }
+        | [] -> newState
 
-    newState, audioFile
+    let newState, audioCmd = addImportedAudio imported newState
+
+    let albumArtCmd =
+        match imported |> List.tryPick (fun project -> project.AlbumArtFile) with
+        | Some (HasExtension (".png" | ".jpg" | ".jpeg" | ".dds") as path) when String.IsNullOrEmpty state.Project.AlbumArtFile ->
+            Cmd.ofMsg (EditProject(SetAlbumArt path))
+        | _ ->
+            Cmd.none
+
+    newState, Cmd.batch [ audioCmd; albumArtCmd ]
 
 let handleFilesDrop config paths =
     let arrangements, other =
@@ -583,24 +686,6 @@ let tryGetNonWemAudioFile wemPath =
             Some oggPath
         | _ ->
             None
-
-let getOptionalWemConversionCmd state audioPath =
-    if state.Config.AutoAudioConversion then
-        let wemFileExists = Path.ChangeExtension(audioPath, ".wem") |> File.Exists
-        let conversionAlreadyInProgress =
-            state.RunningTasks
-            |> Set.exists (function
-                | WemConversion files ->
-                    files |> Array.contains audioPath
-                | _ ->
-                    false)
-
-        if not wemFileExists && not conversionAlreadyInProgress then
-            Cmd.ofMsg (ConvertAudioToWem [| audioPath |] |> ToolsMsg)
-        else
-            Cmd.none
-    else
-        Cmd.none
 
 let checkAllArrangements state continuation =
     let task () =

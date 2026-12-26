@@ -3,6 +3,7 @@ module CharterImportTests
 open DLCBuilder
 open Elmish
 open Expecto
+open Rocksmith2014.Common
 open Rocksmith2014.DLCProject
 open Rocksmith2014.XML
 open System
@@ -101,6 +102,120 @@ let tests =
                     [ "dlcb_Bass_2.xml"; "dlcb_Lead_1.xml"; "dlcb_Vocals_1_Main.xml"; "dlcb_Vocals_2_Track2.xml" ]
                     "Files are correct"
                 Expect.equal state.Modal NoModal "There is no error")
+
+        testCase "Song information of a DotCharter project is used" <| fun _ ->
+            withProject "dotcharter" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
+                let audioPath = Path.Combine(directory, "audio.wav")
+                let coverPath = Path.Combine(directory, "cover.png")
+                writeWaveFile audioPath 9
+                File.WriteAllText(coverPath, "")
+
+                let { Project = project }, cmd = Main.update (AddArrangements [| path |]) initialState
+
+                Expect.equal project.Title { Value = "Test Title"; SortValue = "Title Sort" } "Title is correct"
+                Expect.equal project.ArtistName { Value = "Test Artist"; SortValue = "Artist, Test" } "Artist is correct"
+                Expect.equal project.AlbumName { Value = "Test Album"; SortValue = "Album Sort" } "Album is correct"
+                Expect.equal project.JapaneseTitle (Some "テスト曲") "Japanese title is correct"
+                Expect.equal project.JapaneseArtistName (Some "テスト") "Japanese artist is correct"
+                Expect.equal project.Year 2020 "Year is correct"
+                Expect.equal project.DLCKey "TestKey1" "DLC key has only valid characters"
+                Expect.equal project.AudioFile { Path = audioPath; Volume = -9.5 } "Audio file is correct"
+                Expect.equal project.AudioPreviewFile.Volume -8.5 "Preview volume is correct"
+                Expect.equal project.AudioPreviewStartTime (Some(TimeSpan.FromSeconds 1.5)) "Preview start is correct"
+                Expect.sequenceEqual
+                    (project.Tones |> List.map (fun tone -> tone.Key, tone.Name, tone.Volume))
+                    [ "clean", "Clean Tone", -18.0; "lead", "Lead Tone", -15.0 ]
+                    "Tones are correct"
+                Expect.equal
+                    (getMessages cmd)
+                    [ ReadAudioLength; EditProject(SetAlbumArt coverPath) ]
+                    "Volumes are not calculated")
+
+        testCase "Song information that is already set is not replaced" <| fun _ ->
+            withProject "dotcharter" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
+                writeWaveFile (Path.Combine(directory, "audio.wav")) 9
+                File.WriteAllText(Path.Combine(directory, "cover.png"), "")
+                let text value = { Value = value; SortValue = value }
+
+                let project =
+                    { initialState.Project with
+                        Title = text "Title"
+                        ArtistName = text "Artist"
+                        AlbumName = text "Album"
+                        JapaneseTitle = Some "曲"
+                        JapaneseArtistName = Some "人"
+                        Year = 1999
+                        DLCKey = "UserKey"
+                        AlbumArtFile = "user.png"
+                        AudioFile = { Path = "user.wav"; Volume = -5.0 }
+                        AudioPreviewFile = { Path = "user_preview.wav"; Volume = -4.0 }
+                        AudioPreviewStartTime = Some(TimeSpan.FromSeconds 20.0)
+                        Tones = [ { testTone with Key = "clean" } ] }
+
+                let state, cmd = Main.update (AddArrangements [| path |]) { initialState with Project = project }
+                let tones = state.Project.Tones |> List.map (fun tone -> tone.Key, tone.Name)
+
+                Expect.equal { state.Project with Arrangements = []; Tones = project.Tones } project "Nothing was changed"
+                Expect.equal tones [ "lead", "Lead Tone"; "clean", testTone.Name ] "Only the missing tone was added"
+                Expect.isEmpty (getMessages cmd) "There is no message")
+
+        testCase "Tones with the same key in two projects are added once" <| fun _ ->
+            withProject "dotcharter" id (fun directory path ->
+                let secondPath = Path.Combine(directory, "second.dcproj")
+                File.Copy(path, secondPath)
+
+                let state, _ = Main.update (AddArrangements [| path; secondPath |]) initialState
+
+                Expect.equal (state.Project.Tones |> List.map (fun tone -> tone.Key)) [ "clean"; "lead" ] "Tones are correct")
+
+        testCase "Audio file of a DotCharter project is converted if this is enabled" <| fun _ ->
+            withProject "dotcharter" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
+                let audioPath = Path.Combine(directory, "audio.wav")
+                writeWaveFile audioPath 9
+                let state = { initialState with Config = { initialState.Config with AutoAudioConversion = true } }
+
+                let _, cmd = Main.update (AddArrangements [| path |]) state
+
+                Expect.equal
+                    (getMessages cmd)
+                    [ ToolsMsg(ConvertAudioToWem [| audioPath |]); ReadAudioLength ]
+                    "Messages are correct")
+
+        testCase "Album art in a format that DLC Builder can't use is not set" <| fun _ ->
+            withProject "dotcharter" (fun text -> text.Replace("cover.png", "cover.webp")) (fun directory path ->
+                File.WriteAllText(Path.Combine(directory, "cover.webp"), "")
+
+                let _, cmd = Main.update (AddArrangements [| path |]) initialState
+
+                Expect.isEmpty (getMessages cmd) "There is no message")
+
+        testCase "Artist sort name is not used for the artist of another file" <| fun _ ->
+            withProject "dotcharter" id (fun _ path ->
+                let update files = (Main.update (AddArrangements files) initialState |> fst).Project.ArtistName
+
+                Expect.equal (update [| path; "instrumental.xml" |]) (update [| "instrumental.xml" |]) "Artist is from the XML file")
+
+        testCase "Volume of a preview file that is already set is not replaced" <| fun _ ->
+            withProject "dotcharter" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
+                writeWaveFile (Path.Combine(directory, "audio.wav")) 9
+                let preview: AudioFile = { Path = "user_preview.wav"; Volume = -4.0 }
+                let state = { initialState with Project = { initialState.Project with AudioPreviewFile = preview } }
+
+                let state, _ = Main.update (AddArrangements [| path |]) state
+
+                Expect.equal state.Project.AudioPreviewFile preview "Preview file was not changed"
+                Expect.equal state.Project.AudioFile.Volume -9.5 "Volume of the audio file is from the project")
+
+        testCase "Tone that can't be used gives an error" <| fun _ ->
+            withProject "dotcharter" (fun text -> text.Replace("\"-15.000\"", "15")) (fun _ path ->
+                let state, _ = Main.update (AddArrangements [| path |]) initialState
+
+                Expect.equal (state.Project.Tones |> List.map (fun tone -> tone.Key)) [ "clean" ] "Other tone was added"
+                Expect.hasLength state.Project.Arrangements 4 "Arrangements were added"
+
+                match state.Modal with
+                | ErrorMessage _ -> ()
+                | _ -> failtest "Expected an error message")
 
         testCase "Existing files are not replaced" <| fun _ ->
             withProject "guitar6" id (fun directory path ->
