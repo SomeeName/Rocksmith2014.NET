@@ -325,13 +325,53 @@ let showModal state modal =
 
     { state with Modal = newModal }
 
+/// Adds the arrangements from XML files and Charter projects.
+/// Returns also the audio file if one of the projects has it and it is not set already.
+let addArrangementsAndCharterProjects fileNames (state: State) =
+    let charterProjects, xmlFiles =
+        fileNames |> Array.partition (function HasExtension ".rscp" -> true | _ -> false)
+
+    let results =
+        charterProjects
+        |> List.ofArray
+        |> List.map (fun path ->
+            try
+                Ok(CharterImport.import path)
+            with ex ->
+                let message = state.Localizer.Translate "CharterImportError"
+                Error $"%s{Path.GetFileName path}:\n%s{message}\n%s{ex.Message}")
+
+    let imported = results |> List.choose (function Ok project -> Some project | Error _ -> None)
+    let errors = results |> List.choose (function Error error -> Some error | Ok _ -> None)
+    let importedFiles = imported |> List.map (fun project -> project.ArrangementFiles) |> Array.concat
+    let newState = addArrangements (Array.append xmlFiles importedFiles) state
+
+    let newState =
+        if errors.IsEmpty then
+            newState
+        else
+            showModal newState (ErrorMessage(String.concat "\n\n" errors, None))
+
+    let audioFile =
+        if String.IsNullOrEmpty state.Project.AudioFile.Path then
+            imported |> List.tryPick (fun project -> project.AudioFile)
+        else
+            None
+
+    newState, audioFile
+
 let handleFilesDrop config paths =
     let arrangements, other =
         paths
         |> Seq.toArray
         |> Array.partition (fun x ->
-            String.endsWith "xml" x
-            && not (String.endsWith "tone2014.xml" x || String.endsWith "dlc.xml" x))
+            String.endsWith ".rscp" x
+            || String.endsWith "xml" x
+               && not (String.endsWith "tone2014.xml" x || String.endsWith "dlc.xml" x))
+
+    // The audio of a Charter project is only used if no audio file is set yet, so a dropped audio file has to be set first
+    let audioFiles, other =
+        other |> Array.partition (function HasExtension (".wav" | ".ogg" | ".wem") -> true | _ -> false)
 
     let otherCommands =
         other
@@ -346,8 +386,6 @@ let handleFilesDrop config paths =
                     Some(path |> FolderTarget.PsarcImportTarget |> Dialog.FolderTarget |> ShowDialog)
             | HasExtension (".png" | ".jpg" | ".dds") ->
                 Some(path |> SetAlbumArt |> EditProject)
-            | HasExtension (".wav" | ".ogg" | ".wem") ->
-                Some(SetAudioFile path)
             | EndsWith ".tone2014.xml"
             | EndsWith ".tone2014.json" ->
                 Some(ImportTonesFromFile path)
@@ -358,6 +396,7 @@ let handleFilesDrop config paths =
         |> Array.map Cmd.ofMsg
 
     seq {
+        yield! audioFiles |> Array.map (SetAudioFile >> Cmd.ofMsg)
         if arrangements.Length > 0 then
             AddArrangements arrangements |> Cmd.ofMsg
         yield! otherCommands

@@ -13,6 +13,7 @@ open System.IO
 type FileFilter =
     | Audio
     | XML
+    | Arrangement
     | Image
     | DDS
     | Profile
@@ -46,6 +47,8 @@ let private createFileFilters filter =
             [ "*.wem" ]
         | FileFilter.XML ->
             [ "*.xml" ]
+        | FileFilter.Arrangement ->
+            [ "*.xml"; "*.rscp" ]
         | FileFilter.Image ->
             [ "*.png"; "*.jpg"; "*.jpeg"; "*.dds" ]
         | FileFilter.DDS ->
@@ -314,7 +317,7 @@ let showDialog (window: Window) (dialogType: Dialog) (state: State) : Cmd<Msg> =
             openFileDialog title FileFilter.Executable None (SetFontGeneratorPath >> EditConfig)
 
         | Dialog.AddArrangements ->
-            openMultiFileDialog title FileFilter.XML projectDirectory AddArrangements
+            openMultiFileDialog title FileFilter.Arrangement projectDirectory AddArrangements
 
         | Dialog.ToneImport ->
             ofd FileFilter.ToneImport ImportTonesFromFile

@@ -1,5 +1,6 @@
 ﻿{
   "UnknownArrangementError": "Not a Rocksmith 2014 arrangement.",
+  "CharterImportError": "The Charter project could not be imported.",
   "EofExtVocalsFileError": "This vocals file cannot be used.\nUse the regular XML file which does not include '_EXT' in the filename.",
   "Select": "Select",
   "SelectAudioFile": "Select audio file",
@@ -168,6 +169,7 @@
   "WavOggFlacFiles": "Audio Files",
   "WemFiles": "Wwise Audio Files",
   "XMLFiles": "Rocksmith Arrangement Files",
+  "ArrangementFiles": "Rocksmith Arrangements and Charter Projects",
   "ImageFiles": "Image Files",
   "DDSFiles": "DDS Texture Files",
   "ProfileFiles": "_PRFLDB Files",
