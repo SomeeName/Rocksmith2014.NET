@@ -2,6 +2,7 @@
 <project>
   <chartFormatVersion>3</chartFormatVersion>
   <artistName>Test Artist</artistName>
+  <artistNameSort>Artist, Test</artistNameSort>
   <title>Test Title</title>
   <albumName>Test Album</albumName>
   <albumYear>2020</albumYear>
@@ -134,5 +135,18 @@
       </levels>
     </arrangement>
   </arrangements>
+  <dcTitleSort>Title Sort</dcTitleSort>
+  <dcAlbumSort>Album Sort</dcAlbumSort>
+  <dcJapaneseTitle>テスト曲</dcJapaneseTitle>
+  <dcJapaneseArtist>テスト</dcJapaneseArtist>
+  <dcDlcKey>TestKey-1</dcDlcKey>
+  <dcCoverArt>cover.png</dcCoverArt>
+  <dcAudioVolume>-9.5</dcAudioVolume>
+  <dcPreviewVolume>-8.5</dcPreviewVolume>
+  <dcPreviewStartMs>1500.0</dcPreviewStartMs>
+  <dcToneDefinitions>
+    <toneDefinition key="clean" name="Clean Tone">{"GearList":{"Amp":{"Type":"Amps","Key":"Amp_Test","KnobValues":{"Gain":25.0}}},"ToneDescriptors":["$[35720]CLEAN"],"Volume":"-18.000","Key":"other","Name":"Clean Tone"}</toneDefinition>
+    <toneDefinition key="lead" name="Lead Tone">{"GearList":{"Amp":{"Type":"Amps","Key":"Amp_Test","KnobValues":{"Gain":75.0}}},"ToneDescriptors":["$[35724]LEAD"],"Volume":"-15.000","Key":"lead","Name":"Lead Tone"}</toneDefinition>
+  </dcToneDefinitions>
   <dcWriterVersion>1.0.0</dcWriterVersion>
 </project>

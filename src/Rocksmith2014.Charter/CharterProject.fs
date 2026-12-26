@@ -15,6 +15,7 @@ type CharterVocals =
 type CharterProject =
     { /// The name of the audio file in the folder of the project.
       AudioFile: string option
+      SongInformation: SongInformation
       Instrumentals: InstrumentalArrangement list
       Vocals: CharterVocals list
       ShowLights: ResizeArray<ShowLight> }
@@ -125,6 +126,7 @@ module CharterProject =
             DotCharterProject.rewrite beats project
 
         { AudioFile = childValue "musicFileName" project |> Option.ofString
+          SongInformation = SongInformationReader.read project
           Instrumentals =
             listItems "arrangements" project
             |> List.filter (not << isSet "ignore")

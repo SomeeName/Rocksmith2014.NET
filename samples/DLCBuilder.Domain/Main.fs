@@ -321,30 +321,20 @@ let update (msg: Msg) (state: State) =
             { state with SelectedImportTones = []; Modal = ImportToneSelector tones }, Cmd.none
 
     | SetAudioFile audioPath ->
-        let previewPath =
-            if String.IsNullOrEmpty project.AudioPreviewFile.Path then
-                Utils.determinePreviewPath audioPath
-            else
-                project.AudioPreviewFile.Path
-
+        let updatedProject = setAudioPath audioPath project
         let notWemFile = not <| String.endsWith ".wem" audioPath
 
         let cmds =
             [
                 if notWemFile then StateUtils.getOptionalWemConversionCmd state audioPath
                 if config.AutoVolume && notWemFile then
-                    let previewChanged = project.AudioPreviewFile.Path <> previewPath
+                    let previewChanged = project.AudioPreviewFile <> updatedProject.AudioPreviewFile
                     if previewChanged then
                         Cmd.ofMsg CalculateVolumes
                     else
                         Cmd.ofMsg (CalculateVolume MainAudio)
                 Cmd.ofMsg ReadAudioLength
             ]
-
-        let updatedProject =
-            { project with
-                AudioFile = { project.AudioFile with Path = audioPath }
-                AudioPreviewFile = { project.AudioPreviewFile with Path = previewPath } }
 
         { state with Project = updatedProject }, Cmd.batch cmds
 
@@ -448,7 +438,7 @@ let update (msg: Msg) (state: State) =
         removeTask (VolumeCalculation target) { state with Project = project }, Cmd.none
 
     | AddArrangements files ->
-        let newState, audioFile = addArrangementsAndCharterProjects files state
+        let newState, importCmd = addArrangementsAndCharterProjects files state
 
         // Prompt to save a project file if auto-save is enabled
         // Only when first adding arrangements into a new project
@@ -462,12 +452,7 @@ let update (msg: Msg) (state: State) =
             else
                 Cmd.none
 
-        let audioCmd =
-            audioFile
-            |> Option.map (SetAudioFile >> Cmd.ofMsg)
-            |> Option.defaultValue Cmd.none
-
-        newState, Cmd.batch [ audioCmd; saveCmd ]
+        newState, Cmd.batch [ importCmd; saveCmd ]
 
     | SetSelectedArrangementIndex index ->
         if index < project.Arrangements.Length then

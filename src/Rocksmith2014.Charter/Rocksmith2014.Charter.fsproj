@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Compile Include="ProjectXml.fs" />
+    <Compile Include="SongInformation.fs" />
     <Compile Include="Tunings.fs" />
     <Compile Include="MetadataReader.fs" />
     <Compile Include="ChordTemplates.fs" />

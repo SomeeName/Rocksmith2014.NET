@@ -152,11 +152,37 @@ let private rewriteChordName template =
     // Names of two notes would only be in the way in the game
     if (ChordTemplates.readFrets template).Length = 2 then remove "chordName" template
 
+/// The arrangements can also use the name of a tone or another case, but the key is needed.
+let private getToneKey (tones: (string * string) list) name =
+    let isSame (other: string) = String.equalsIgnoreCase (other.Trim()) ((name: string).Trim())
+
+    tones
+    |> List.tryFind (fun (key, _) -> key = name)
+    |> Option.orElse (tones |> List.tryFind (fun (key, _) -> isSame key))
+    |> Option.orElse (tones |> List.tryFind (fun (_, toneName) -> isSame toneName))
+    |> Option.map fst
+    |> Option.defaultValue name
+
 /// The attribute has two possible names.
 let private tryChangedTone change =
     tryAttribute "tone" change |> Option.orElse (tryAttribute "toneName" change)
 
-let private rewriteArrangement beats arrangement =
+let private rewriteTones tones arrangement =
+    let changes = listItems "toneChanges" arrangement
+
+    for change in changes do
+        tryChangedTone change
+        |> Option.iter (fun name -> setValue "tone" (getToneKey tones name) change)
+
+    let tryName name = tryAttribute name arrangement |> Option.bind Option.ofString
+
+    tryName "toneBase"
+    |> Option.orElse (tryName "startingTone")
+    |> Option.map (getToneKey tones)
+    |> Option.orElse (List.tryPick tryChangedTone changes)
+    |> Option.iter (fun tone -> setValue "baseTone" tone arrangement)
+
+let private rewriteArrangement beats tones arrangement =
     rewriteTuning arrangement
 
     listItems "chordTemplates" arrangement |> List.iter rewriteChordName
@@ -172,13 +198,7 @@ let private rewriteArrangement beats arrangement =
     if (listItems "levels" arrangement).Length > 1 then
         updateDifficulties beats arrangement
 
-    let tryName name = tryAttribute name arrangement |> Option.bind Option.ofString
-    let firstTone = listItems "toneChanges" arrangement |> List.tryPick tryChangedTone
-
-    tryName "toneBase"
-    |> Option.orElse (tryName "startingTone")
-    |> Option.orElse firstTone
-    |> Option.iter (fun tone -> setValue "baseTone" tone arrangement)
+    rewriteTones tones arrangement
 
 /// Replaces characters that the font of the game does not have.
 let private replaceCharacters (text: string) =
@@ -245,5 +265,9 @@ let rewrite beats (project: XElement) =
     for arrangement in listItems "arrangements" project do
         if tryAttribute "type" arrangement = Some "Vocal" then arrangement.Remove()
 
-    listItems "arrangements" project |> List.iter (rewriteArrangement beats)
+    let tones =
+        listItems "dcToneDefinitions" project
+        |> List.map (fun tone -> attribute "key" tone, tryAttribute "name" tone |> Option.defaultValue "")
+
+    listItems "arrangements" project |> List.iter (rewriteArrangement beats tones)
     listItems "vocalPaths" project |> List.iter (rewriteVocals beats)

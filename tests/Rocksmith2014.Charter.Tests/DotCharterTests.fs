@@ -250,6 +250,12 @@ let tests =
             Expect.isFalse properties.FingerPicking "Other property is not set"
             Expect.isTrue (properties.PathLead && not properties.PathBass) "Path is correct"
 
+        testCase "Tones are found by the name of the tone too" <| fun _ ->
+            for tone in [ "tone=\"Clean Tone\""; "tone=\"CLEAN\""; "toneName=\"Clean Tone\"" ] do
+                let project = loadEdited "dotcharter" "tone=\"clean\"" tone
+
+                Expect.equal project.Instrumentals[0].Tones.Changes[1].Name "clean" "Key of the tone is used"
+
         testCase "First tone change is the base tone if no other is set" <| fun _ ->
             let project = loadEdited "dotcharter" "startingTone=\"clean\"" ""
 

@@ -2,14 +2,22 @@
 module DLCBuilder.CharterImport
 
 open Rocksmith2014.Charter
+open Rocksmith2014.Common.Manifest
 open Rocksmith2014.DLCProject
 open Rocksmith2014.XML
 open System
 open System.IO
+open System.Text
 
 type ImportedProject =
     { ArrangementFiles: string array
-      AudioFile: string option }
+      AudioFile: string option
+      ArtistName: SortableString option
+      AlbumArtFile: string option
+      Tones: Tone list
+      /// Keys and errors of the tones that can't be used.
+      ToneErrors: (string * string) list
+      SongInformation: SongInformation }
 
 let isProjectFile path =
     match path with
@@ -29,7 +37,7 @@ let private cleanText (text: string) =
 /// Charter can use some audio formats that DLC Builder can't, for example MP3.
 let private isUsableAudio path =
     match path with
-    | HasExtension (".wav" | ".ogg" | ".flac") -> File.Exists path
+    | HasExtension (".wav" | ".ogg" | ".flac") -> true
     | _ -> false
 
 let private tryGetAudioLength path =
@@ -42,6 +50,15 @@ let private updateMetadata (audioLength: TimeSpan option) (metadata: MetaData) =
     metadata.ArtistNameSort <- cleanText metadata.ArtistNameSort
     metadata.AlbumName <- cleanText metadata.AlbumName
     audioLength |> Option.iter (fun length -> metadata.SongLength <- int length.TotalMilliseconds)
+
+let private readTone (definition: ToneDefinition) =
+    try
+        use stream = new MemoryStream(Encoding.UTF8.GetBytes definition.Json)
+        let tone = (Tone.fromJsonStream stream).GetAwaiter().GetResult()
+        let name = if String.IsNullOrEmpty tone.Name then definition.Key else tone.Name
+        Ok { tone with Key = definition.Key; Name = name }
+    with ex ->
+        Error(definition.Key, ex.Message)
 
 /// The file may be from an earlier import and changed by the user, so existing files are never replaced.
 let private getUnusedPath directory name =
@@ -60,10 +77,12 @@ let import (projectPath: string) =
     let project = CharterProject.load projectPath
     let directory = Path.GetDirectoryName projectPath
 
-    let audioFile =
-        project.AudioFile
+    let tryGetFile fileName =
+        fileName
         |> Option.map (fun fileName -> Path.Combine(directory, fileName))
-        |> Option.filter isUsableAudio
+        |> Option.filter File.Exists
+
+    let audioFile = tryGetFile project.AudioFile |> Option.filter isUsableAudio
 
     let audioLength = Option.bind tryGetAudioLength audioFile
 
@@ -83,5 +102,20 @@ let import (projectPath: string) =
            if project.ShowLights.Count > 0 then
                write "dlcb_Showlights" (fun path -> ShowLights.Save(path, project.ShowLights)) |]
 
+    let artistName =
+        project.Instrumentals
+        |> List.tryHead
+        |> Option.map (fun arr ->
+            match project.SongInformation.ArtistNameSort with
+            | Some sort -> SortableString.Create(arr.MetaData.ArtistName, sort)
+            | None -> SortableString.Create(arr.MetaData.ArtistName))
+
+    let tones = project.SongInformation.Tones |> List.map readTone
+
     { ArrangementFiles = arrangementFiles
-      AudioFile = audioFile }
+      AudioFile = audioFile
+      ArtistName = artistName
+      AlbumArtFile = tryGetFile project.SongInformation.CoverArtFile
+      Tones = tones |> List.choose (function Ok tone -> Some tone | Error _ -> None)
+      ToneErrors = tones |> List.choose (function Error error -> Some error | Ok _ -> None)
+      SongInformation = project.SongInformation }
