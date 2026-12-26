@@ -1,6 +1,6 @@
 ﻿{
   "UnknownArrangementError": "Tämä ei ole Rocksmith 2014 sovitus.",
-  "CharterImportError": "Charter-projektin tuonti epäonnistui.",
+  "CharterImportError": "Editorin projektin tuonti epäonnistui.",
   "EofExtVocalsFileError": "Tätä lyriikkatiedostoja ei voida käyttää.\nKäytä tavallista XML tiedostoa, joka ei sisällä '_EXT' tekstiä tiedostonnimessä.",
   "Select": "Valitse",
   "SelectAudioFile": "Valitse äänitiedosto",
@@ -169,7 +169,7 @@
   "WavOggFlacFiles": "Äänitiedostot",
   "WemFiles": "Wwise äänitiedostot",
   "XMLFiles": "Rocksmith sovitukset",
-  "ArrangementFiles": "Rocksmith sovitukset ja Charter-projektit",
+  "ArrangementFiles": "Rocksmith sovitukset sekä Charter- ja DotCharter-projektit",
   "ImageFiles": "Kuvatiedostot",
   "DDSFiles": "DDS tekstuurit",
   "ProfileFiles": "_PRFLDB tiedostot",

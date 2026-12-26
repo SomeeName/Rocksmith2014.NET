@@ -12,7 +12,7 @@
 
   <ItemGroup>
     <Content Include="..\Rocksmith2014.IntegrationTests\project\**" LinkBase="project" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\Rocksmith2014.Charter.Tests\fixtures\*.rscp" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Rocksmith2014.Charter.Tests\fixtures\*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="instrumental.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

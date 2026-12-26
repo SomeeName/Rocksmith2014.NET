@@ -48,7 +48,7 @@ let private createFileFilters filter =
         | FileFilter.XML ->
             [ "*.xml" ]
         | FileFilter.Arrangement ->
-            [ "*.xml"; "*.rscp" ]
+            [ "*.xml"; "*.rscp"; "*.dcproj" ]
         | FileFilter.Image ->
             [ "*.png"; "*.jpg"; "*.jpeg"; "*.dds" ]
         | FileFilter.DDS ->
