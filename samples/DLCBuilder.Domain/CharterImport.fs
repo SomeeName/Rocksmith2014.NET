@@ -66,11 +66,18 @@ let private getUnusedPath directory name =
     |> Seq.map (fun name -> Path.Combine(directory, $"%s{name}.xml"))
     |> Seq.find (not << File.Exists)
 
-let private getVocalsName index (vocals: CharterVocals) =
+let private hasJapaneseLyrics (vocals: CharterVocals) =
+    let isKana c = c >= '\u3040' && c <= '\u30FF'
+
+    vocals.Vocals.Exists(fun vocal -> String.exists isKana vocal.Lyric)
+
+let private getVocalsName index isJapanese (vocals: CharterVocals) =
     // DLC Builder recognizes Japanese vocals from the file name
+    let prefix = if isJapanese then "dlcb_JVocals" else "dlcb_Vocals"
+
     match String.filter Char.IsLetterOrDigit vocals.Name with
-    | "" -> $"dlcb_Vocals_%i{index + 1}"
-    | name -> $"dlcb_Vocals_%i{index + 1}_%s{name}"
+    | "" -> $"%s{prefix}_%i{index + 1}"
+    | name -> $"%s{prefix}_%i{index + 1}_%s{name}"
 
 /// Writes the arrangements of the project as XML files into the folder of the project.
 let import (projectPath: string) =
@@ -91,13 +98,17 @@ let import (projectPath: string) =
         save path
         path
 
+    // The only lyrics of a song are its normal vocals, also when they are Japanese
+    let hasOtherLyrics = project.Vocals |> List.exists (not << hasJapaneseLyrics)
+
     let arrangementFiles =
         [| for i, arr in List.indexed project.Instrumentals do
                updateMetadata audioLength arr.MetaData
                write $"dlcb_%s{arr.MetaData.Arrangement}_%i{i + 1}" arr.Save
 
            for i, vocals in List.indexed project.Vocals do
-               write (getVocalsName i vocals) (fun path -> Vocals.Save(path, vocals.Vocals))
+               let isJapanese = hasOtherLyrics && hasJapaneseLyrics vocals
+               write (getVocalsName i isJapanese vocals) (fun path -> Vocals.Save(path, vocals.Vocals))
 
            if project.ShowLights.Count > 0 then
                write "dlcb_Showlights" (fun path -> ShowLights.Save(path, project.ShowLights)) |]
