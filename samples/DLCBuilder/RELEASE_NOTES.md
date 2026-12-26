@@ -6,8 +6,9 @@ This is the first release of DLC Builder Extended, a fork of DLC Builder by imin
 
 - You can now build and open songs with arrangements for seven- and eight-string guitar and five- and six-string bass. To play them you need the [RS Extended Range](https://github.com/SomeeName/rs-extended-range) mod.
 - Normal and extended arrangements go into one file. Without the mod, the game shows only the normal ones. With version 1.0.0-beta.10 of the mod or later, it shows all of them.
-- A song with only extended arrangements gets a file that ends in `_rsxr_p.psarc` and needs the mod. The same happens if there are more than five normal guitar and bass arrangements next to the extended ones.
-- Mac files work in the same way, but the Mac version of the mod can't read the shared file yet and shows only the normal arrangements.
+- A song with only extended arrangements gets a file that ends in `_rsxr_p.psarc` and needs the mod.
+- If a path (lead, rhythm or bass) has a normal and an extended arrangement, the normal one has to be the main arrangement.
+- On the Mac you need the mod "Seven-String Guitar" from rearmed-mods instead. It can't read the shared file yet, so you only see the normal arrangements there. The Mac files have not been tested on a Mac yet.
 - Don't save projects with these arrangements in the original DLC Builder, because it doesn't know them.
 
 **Projects of chart editors**
