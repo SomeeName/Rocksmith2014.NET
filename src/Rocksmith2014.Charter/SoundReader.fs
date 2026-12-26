@@ -204,7 +204,7 @@ let splitChord chord =
     remove "forceNoNotes" chord
     if isSet "accent" chord then getChordNotes chord |> List.iter (mark "accent")
 
-/// The game can't link a note to a chord, so chords after a linked note are split into notes.
+/// The game shows a chord as a new strum, so chords after a linked note are split into notes.
 let private splitLinkedChords beats sounds =
     let linkEnds =
         sounds

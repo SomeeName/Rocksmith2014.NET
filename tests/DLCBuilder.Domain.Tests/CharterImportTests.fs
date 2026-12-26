@@ -59,7 +59,7 @@ let tests =
 
                 match state.Project.Arrangements with
                 | [ Instrumental inst ] ->
-                    Expect.equal inst.XmlPath (Path.Combine(directory, "dlcb_Lead_1.xml")) "XML file is next to the project"
+                    Expect.equal inst.XmlPath (Path.Combine(directory, "DLC Builder", "dlcb_Lead_1.xml")) "XML file is in its own folder"
                     Expect.equal inst.RouteMask RouteMask.Lead "Route mask is correct"
                     Expect.equal inst.BaseTone "clean" "Base tone is correct"
                     Expect.sequenceEqual inst.Tones [ "clean"; "lead" ] "Tones are correct"
@@ -257,7 +257,8 @@ let tests =
 
         testCase "Existing files are not replaced" <| fun _ ->
             withProject "guitar6" id (fun directory path ->
-                let existingFile = Path.Combine(directory, "dlcb_Lead_1.xml")
+                let importDirectory = Directory.CreateDirectory(Path.Combine(directory, CharterImport.folderName)).FullName
+                let existingFile = Path.Combine(importDirectory, "dlcb_Lead_1.xml")
                 File.WriteAllText(existingFile, "user file")
 
                 let state, _ = Main.update (AddArrangements [| path |]) initialState
@@ -325,7 +326,7 @@ let tests =
                     failtest "Expected an error message"
 
                 Expect.equal (getFileNames state) [ "instrumental.xml" ] "Other files are still added"
-                Expect.hasLength (Directory.GetFiles directory) 1 "No files were written")
+                Expect.hasLength (Directory.GetFileSystemEntries directory) 1 "No files were written")
 
         testCase "Dropped project is added like an arrangement file" <| fun _ ->
             let messages =
