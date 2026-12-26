@@ -6,7 +6,7 @@ let [<Literal>] private ChordNotesDoubleStop = NoteMask.DoubleStop ||| NoteMask.
 
 let inline hasFlag (n: Note) (flag: NoteMask) = (n.Mask &&& flag) = flag
 
-let isPowerChord sng note =
+let isPowerChord lowEIndex sng note =
     hasFlag note NoteMask.DoubleStop
     &&
     let s1 = Array.findIndex (fun x -> x >= 0y) sng.Chords[note.ChordId].Frets
@@ -14,11 +14,12 @@ let isPowerChord sng note =
     let f1 = Array.find (fun x -> x >= 0y) sng.Chords[note.ChordId].Frets
     let f2 = Array.findBack (fun x -> x >= 0y) sng.Chords[note.ChordId].Frets
     // Root on D string or lower
-    s1 <= 2 && s1 + 1 = s2 && f1 + 2y = f2
+    s1 <= lowEIndex + 2 && s1 + 1 = s2 && f1 + 2y = f2
 
 let private isDropTuning (tuning: int16 array) =
     tuning[0] = tuning[1] - 2s && tuning[0] = tuning[2] - 2s
 
+/// Checks the three lowest strings, including any added strings.
 let isDropDPower sng note =
     hasFlag note NoteMask.Chord
     && isDropTuning sng.MetaData.Tuning
@@ -100,12 +101,12 @@ let isDoubleStopBend sng note =
     sng.ChordNotes[note.ChordNotesId].BendData
     |> Array.exists (fun x -> x.UsedCount > 0)
 
-let getTechniques (sng: SNG) (note: Note) =
+let getTechniques (lowEIndex: int) (sng: SNG) (note: Note) =
     if note.Mask = NoteMask.None || note.Mask = NoteMask.Single || note.Mask = (NoteMask.Single ||| NoteMask.Open) then
         Seq.empty
     else
         let isHopo = note.Mask &&& (NoteMask.HammerOn ||| NoteMask.PullOff) <> NoteMask.None
-        let isPower = isPowerChord sng note
+        let isPower = isPowerChord lowEIndex sng note
 
         (* Some technique numbers don't seem to match the description in the lesson technique database.
            The technique database has 45 as chord + fret hand mute, but that is already tech #2.

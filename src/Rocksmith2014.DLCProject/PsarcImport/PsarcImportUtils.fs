@@ -102,6 +102,11 @@ let importInstrumental (audioFiles: AudioFile array) (dlcKey: string) (targetPat
             audioFiles
             |> Array.tryFind (fun audio -> String.contains targetFilename audio.Path)
 
+    // The arrangement is imported as a standard one, which always has six strings
+    let tuning =
+        let strings = attributes.Tuning.Value.ToArray()
+        Array.init 6 (fun i -> Array.tryItem i strings |> Option.defaultValue 0s)
+
     { Id = ArrangementId.New
       XmlPath = targetPath
       Name = ArrangementName.Parse(attributes.ArrangementName)
@@ -112,7 +117,7 @@ let importInstrumental (audioFiles: AudioFile array) (dlcKey: string) (targetPat
             ArrangementPriority.Bonus
         else
             ArrangementPriority.Alternative
-      Tuning = (Option.get attributes.Tuning).ToArray()
+      Tuning = tuning
       ExtendedStringCount = None
       TuningPitch = Utils.centsToTuningPitch(attributes.CentOffset.GetValueOrDefault())
       RouteMask =

@@ -3,6 +3,12 @@ namespace Rocksmith2014.Common.Manifest
 open System
 open System.Collections.Generic
 
+/// Tells the RS Extended Range mod that the arrangement has more strings than normal.
+type ExtendedRangeMarker =
+    { Version: int }
+
+    static member Current = { Version = 1 }
+
 [<Sealed>]
 type Attributes() =
     member val AlbumArt: string = "" with get, set
@@ -161,5 +167,8 @@ type Attributes() =
     member val Tones: ToneDto array = null with get, set
 
     member val Tuning: Tuning option = None with get, set
+
+    /// None for standard arrangements.
+    member val ExtendedRange: ExtendedRangeMarker option = None with get, set
 
 type AttributesContainer = { Attributes: Attributes }

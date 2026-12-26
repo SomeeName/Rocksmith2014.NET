@@ -54,6 +54,7 @@
     <Compile Include="ArrangementTests.fs" />
     <Compile Include="AttributesTechniquesTests.fs" />
     <Compile Include="AttributesTests.fs" />
+    <Compile Include="ExtendedRangeAttributesTests.fs" />
     <Compile Include="ManifestTests.fs" />
     <Compile Include="XblockTests.fs" />
     <Compile Include="AggregateGraphTests.fs" />
