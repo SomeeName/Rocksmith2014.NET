@@ -3,7 +3,7 @@ module TuningTests
 open System.IO
 open Common
 open Expecto
-open Rocksmith2014.Charter
+open Rocksmith2014.ChartProject
 open Rocksmith2014.XML
 
 let private saveAndLoad (arr: InstrumentalArrangement) =
@@ -62,16 +62,16 @@ let tests =
             Expect.isTrue arr.Levels[0].Notes[1].IsPluck "Second note is popped"
 
         testCase "Too many strings give an error" <| fun _ ->
-            Expect.throwsT<CharterProjectException>
+            Expect.throwsT<ChartProjectException>
                 (fun () -> loadEdited "guitar7" "strings=\"7\"" "strings=\"9\"" |> ignore)
                 "Nine string guitar is not supported"
 
-            Expect.throwsT<CharterProjectException>
+            Expect.throwsT<ChartProjectException>
                 (fun () -> loadEdited "bass5" "strings=\"5\"" "strings=\"7\"" |> ignore)
                 "Seven string bass is not supported"
 
         testCase "Chord on a string that does not exist gives an error" <| fun _ ->
-            Expect.throwsT<CharterProjectException>
+            Expect.throwsT<ChartProjectException>
                 (fun () -> loadEdited "guitar7" "frets=\"0=1,1=3\"" "frets=\"0=1,7=3\"" |> ignore)
                 "Eighth string is not there"
     ]

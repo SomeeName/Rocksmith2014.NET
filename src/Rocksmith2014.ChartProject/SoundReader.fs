@@ -1,5 +1,5 @@
 /// Reads the notes and chords of a difficulty level.
-module internal Rocksmith2014.Charter.SoundReader
+module internal Rocksmith2014.ChartProject.SoundReader
 
 open System.Xml.Linq
 open FlagBuilder

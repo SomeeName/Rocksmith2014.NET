@@ -1,6 +1,6 @@
 ﻿{
   "UnknownArrangementError": "No es un arreglo para Rocksmith 2014.",
-  "CharterImportError": "No se pudo importar el proyecto del editor.",
+  "ProjectImportError": "No se pudo importar el proyecto del editor.",
   "ToneInProjectError": "No se puede usar el sonido \"{0}\" del proyecto.",
   "EofExtVocalsFileError": "Este archivo de letras no puede ser usado.\nUsa el archivo XML que no incluye '_EXT' en el nombre.",
   "Select": "Seleccionar",

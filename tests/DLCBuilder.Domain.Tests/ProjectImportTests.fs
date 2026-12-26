@@ -1,4 +1,4 @@
-module CharterImportTests
+module ProjectImportTests
 
 open DLCBuilder
 open Elmish
@@ -52,7 +52,7 @@ let private getFileNames (state: State) =
 
 [<Tests>]
 let tests =
-    testList "Charter Import Tests" [
+    testList "Project Import Tests" [
         testCase "Arrangement of a project is added" <| fun _ ->
             withProject "guitar6" id (fun directory path ->
                 let state, _ = Main.update (AddArrangements [| path |]) initialState
@@ -183,7 +183,7 @@ let tests =
                 Expect.equal tones [ "lead", "Lead Tone"; "clean", testTone.Name ] "Only the missing tone was added"
                 Expect.isEmpty (getMessages cmd) "There is no message")
 
-        testCase "Song information is used if a Charter project is added first" <| fun _ ->
+        testCase "Song information is used if a .rscp project is added first" <| fun _ ->
             withProject "guitar-and-bass" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
                 let audioPath = Path.Combine(directory, "audio.wav")
                 writeWaveFile audioPath 9
@@ -270,7 +270,7 @@ let tests =
 
         testCase "Existing files are not replaced" <| fun _ ->
             withProject "guitar6" id (fun directory path ->
-                let importDirectory = Directory.CreateDirectory(Path.Combine(directory, CharterImport.folderName)).FullName
+                let importDirectory = Directory.CreateDirectory(Path.Combine(directory, ProjectImport.folderName)).FullName
                 let existingFile = Path.Combine(importDirectory, "dlcb_Lead_1.xml")
                 File.WriteAllText(existingFile, "user file")
 
@@ -317,7 +317,7 @@ let tests =
                             .Replace("cover.png", prefix + coverPath)
                     File.WriteAllText(projectPath, text)
 
-                    let imported = CharterImport.import projectPath
+                    let imported = ProjectImport.import projectPath
 
                     Expect.equal imported.AudioFile (if isUsed then Some audioPath else None) "Audio file is correct"
                     Expect.equal imported.AlbumArtFile (if isUsed then Some coverPath else None) "Album art is correct")

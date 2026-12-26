@@ -35,6 +35,6 @@
   </ItemGroup>
   
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Rocksmith2014.Charter\Rocksmith2014.Charter.fsproj" />
+    <ProjectReference Include="..\..\src\Rocksmith2014.ChartProject\Rocksmith2014.ChartProject.fsproj" />
   </ItemGroup>
 </Project>

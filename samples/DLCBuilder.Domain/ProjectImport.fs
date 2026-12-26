@@ -1,7 +1,7 @@
 /// Converts project files of chart editors (.rscp and .dcproj) into arrangement XML files.
-module DLCBuilder.CharterImport
+module DLCBuilder.ProjectImport
 
-open Rocksmith2014.Charter
+open Rocksmith2014.ChartProject
 open Rocksmith2014.Common.Manifest
 open Rocksmith2014.DLCProject
 open Rocksmith2014.XML
@@ -71,12 +71,12 @@ let private getUnusedPath directory name =
     |> Seq.map (fun name -> Path.Combine(directory, $"%s{name}.xml"))
     |> Seq.find (not << File.Exists)
 
-let private hasJapaneseLyrics (vocals: CharterVocals) =
+let private hasJapaneseLyrics (vocals: ProjectVocals) =
     let isKana c = c >= '\u3040' && c <= '\u30FF'
 
     vocals.Vocals.Exists(fun vocal -> String.exists isKana vocal.Lyric)
 
-let private getVocalsName index isJapanese (vocals: CharterVocals) =
+let private getVocalsName index isJapanese (vocals: ProjectVocals) =
     // DLC Builder recognizes Japanese vocals from the file name
     let prefix = if isJapanese then "dlcb_JVocals" else "dlcb_Vocals"
 
@@ -91,7 +91,7 @@ let private isNetworkPath (path: string) =
 
 /// Writes the arrangements of the project as XML files into a folder next to the project.
 let import (projectPath: string) =
-    let project = CharterProject.load projectPath
+    let project = ChartProject.load projectPath
     let directory = Path.GetDirectoryName projectPath
 
     let tryGetFile fileName =

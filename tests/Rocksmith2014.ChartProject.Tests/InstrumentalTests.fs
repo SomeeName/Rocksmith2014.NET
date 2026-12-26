@@ -158,7 +158,7 @@ let tests =
 
         testCase "Showing chord notes can be forced" <| fun _ ->
             let repeatedChord = "p=\"6 1/2\" templateId=\"0\""
-            let getCounts (project: Rocksmith2014.Charter.CharterProject) =
+            let getCounts (project: Rocksmith2014.ChartProject.ChartProject) =
                 chordNoteCounts project.Instrumentals.Head.Levels[1]
 
             Expect.equal

@@ -1,5 +1,5 @@
 /// Rewrites the notes and chords of a .dcproj project, so that they can be read like the ones from Charter.
-module internal Rocksmith2014.Charter.DcprojSounds
+module internal Rocksmith2014.ChartProject.DcprojSounds
 
 open System.Xml.Linq
 open ProjectXml

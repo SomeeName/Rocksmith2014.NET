@@ -1,4 +1,4 @@
-namespace Rocksmith2014.Charter
+namespace Rocksmith2014.ChartProject
 
 open System
 

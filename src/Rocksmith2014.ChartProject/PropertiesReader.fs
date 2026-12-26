@@ -1,5 +1,5 @@
 /// Finds the techniques that are used in an arrangement.
-module internal Rocksmith2014.Charter.PropertiesReader
+module internal Rocksmith2014.ChartProject.PropertiesReader
 
 open System.Xml.Linq
 open Rocksmith2014.XML

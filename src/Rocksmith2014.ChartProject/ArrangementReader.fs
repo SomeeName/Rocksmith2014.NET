@@ -1,5 +1,5 @@
 /// Converts an arrangement of a project into the format that is used in Rocksmith XML files.
-module internal Rocksmith2014.Charter.ArrangementReader
+module internal Rocksmith2014.ChartProject.ArrangementReader
 
 open System.Xml.Linq
 open Rocksmith2014.XML

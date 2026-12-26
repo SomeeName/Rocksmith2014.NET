@@ -438,7 +438,7 @@ let update (msg: Msg) (state: State) =
         removeTask (VolumeCalculation target) { state with Project = project }, Cmd.none
 
     | AddArrangements files ->
-        let newState, importCmd = addArrangementsAndCharterProjects files state
+        let newState, importCmd = addArrangementsAndChartProjects files state
 
         // Prompt to save a project file if auto-save is enabled
         // Only when first adding arrangements into a new project

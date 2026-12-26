@@ -1,7 +1,7 @@
-namespace Rocksmith2014.Charter
+namespace Rocksmith2014.ChartProject
 
 /// The project file can't be used. The message says why.
-exception CharterProjectException of message: string with
+exception ChartProjectException of message: string with
     override this.Message = this.message
 
 /// Functions for reading the XML of a project file.
@@ -16,7 +16,7 @@ module internal ProjectXml =
           NoteValue: string
           IsMeasureStart: bool }
 
-    let fail message = raise (CharterProjectException message)
+    let fail message = raise (ChartProjectException message)
 
     let private invalidValue name value =
         fail $"The project file has an invalid value for \"%s{name}\": \"%s{value}\"."
