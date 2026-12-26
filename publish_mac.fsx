@@ -9,7 +9,7 @@ open Publish
 
 let createAppBundle buildDir =
     // Create the app bundle directory structure and copy the build contents
-    let contentsDir = publishDir </> "DLC Builder.app" </> "Contents"
+    let contentsDir = publishDir </> "DLC Builder Extended.app" </> "Contents"
     let resourceDir = contentsDir </> "Resources"
     Directory.CreateDirectory(contentsDir) |> ignore
     Directory.Move(buildDir, contentsDir </> "MacOS")

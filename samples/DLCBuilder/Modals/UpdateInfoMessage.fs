@@ -82,7 +82,7 @@ let view (update: UpdateInformation) dispatch =
                             if OperatingSystem.IsWindows() then
                                 dispatch DownloadUpdate
                             else
-                                dispatch (OpenWithShell "https://github.com/iminashi/Rocksmith2014.NET/releases")
+                                dispatch (OpenWithShell $"%s{AppVersion.repositoryUrl}/releases")
                                 dispatch (CloseModal ModalCloseMethod.UIButton))
                     ]
 

@@ -3,11 +3,11 @@
 <plist version="1.0">
   <dict>
     <key>CFBundleName</key>
-    <string>DLC Builder</string>
+    <string>DLC Builder Extended</string>
     <key>CFBundleDisplayName</key>
-    <string>Rocksmith 2014 DLC Builder</string>
+    <string>DLC Builder Extended</string>
     <key>CFBundleIdentifier</key>
-    <string>com.iminashi.dlcbuilder</string>
+    <string>com.someename.dlcbuilderextended</string>
     <key>CFBundleVersion</key>
     <string>%VERSION%</string>
     <key>CFBundlePackageType</key>

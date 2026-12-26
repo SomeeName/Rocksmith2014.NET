@@ -1,16 +1,16 @@
-#define MyAppName "Rocksmith 2014 DLC Builder"
+#define MyAppName "DLC Builder Extended"
 #define MyAppVersion "%VERSION%"
-#define MyAppPublisher "iminashi"
-#define MyAppURL "https://github.com/iminashi/Rocksmith2014.NET"
+#define MyAppPublisher "SomeeName"
+#define MyAppURL "https://github.com/SomeeName/dlc-builder-extended"
 #define MyAppExeName "DLCBuilder.exe"
 #define MyAppAssocName "Rocksmith 2014 CDLC Project"
 #define MyAppAssocExt ".rs2dlc"
-#define MyAppAssocKey StringChange(MyAppAssocName, " ", "") + MyAppAssocExt
+#define MyAppAssocKey StringChange(MyAppName, " ", "") + MyAppAssocExt
 
 [Setup]
 ; NOTE: The value of AppId uniquely identifies this application. Do not use the same AppId value in installers for other applications.
 ; (To generate a new GUID, click Tools | Generate GUID inside the IDE.)
-AppId={{7532BB64-C897-4490-82E1-4044D1869A71}
+AppId={{E51A9D72-3CCE-4E40-94D2-01800AEA078C}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 ;AppVerName={#MyAppName} {#MyAppVersion}
@@ -47,6 +47,7 @@ Source: "libSkiaSharp.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Magick.Native-Q8-x64.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "MLModel.zip"; DestDir: "{app}"; Flags: ignoreversion
 Source: "SQLite.Interop.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ReadMe.html"; DestDir: "{app}"; Flags: ignoreversion isreadme
 Source: "Tools\*"; DestDir: "{app}\Tools"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "img\*"; DestDir: "{app}\img"; Flags: ignoreversion recursesubdirs createallsubdirs

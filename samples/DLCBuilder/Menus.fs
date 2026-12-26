@@ -431,7 +431,7 @@ let help dispatch =
             MenuItem.create [
                 MenuItem.header (translate "ViewReleaseNotesMenuItem")
                 MenuItem.onClick (fun _ ->
-                    "https://github.com/iminashi/Rocksmith2014.NET/blob/main/samples/DLCBuilder/RELEASE_NOTES.md"
+                    $"%s{AppVersion.repositoryUrl}/blob/main/samples/DLCBuilder/RELEASE_NOTES.md"
                     |> OpenWithShell
                     |> dispatch
                 )

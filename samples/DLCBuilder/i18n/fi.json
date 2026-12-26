@@ -448,6 +448,7 @@
   "AboutMenuItem": "_Tietoja sovelluksesta",
   "ProgramVersion": "Versio: {0}",
   "GitHubPage": "GitHub sivu",
+  "AboutOriginal": "Perustuu iminashin DLC Builder -sovellukseen.",
   "AboutDisclaimer": "Tämä on avoimen lähdekoodin projekti, jolla ei ole tekemistä\nUbisoft® yhtiön tai Rocksmith™ kehitystiimin kanssa.",
   "NoTonesInProfile": "Profiilissa ei ole soundeja.",
   "NewVersionAvailable": "Uusi versio saatavilla",

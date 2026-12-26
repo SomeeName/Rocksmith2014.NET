@@ -15,7 +15,7 @@ type App() =
         this.Styles.Add(FluentTheme())
         this.RequestedThemeVariant <- ThemeVariant.Dark
         this.Styles.Load("avares://DLCBuilder/Styles.xaml")
-        this.Name <- "Rocksmith 2014 DLC Builder"
+        this.Name <- AppVersion.programName
 
     override this.OnFrameworkInitializationCompleted() =
         match this.ApplicationLifetime with

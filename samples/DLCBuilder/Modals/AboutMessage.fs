@@ -25,7 +25,7 @@ let view dispatch =
 
             vStack [
                 TextBlock.create [
-                    TextBlock.text "Rocksmith 2014 DLC Builder"
+                    TextBlock.text AppVersion.programName
                     TextBlock.fontSize 20.
                     TextBlock.horizontalAlignment HorizontalAlignment.Center
                     TextBlock.margin 4.
@@ -43,6 +43,11 @@ let view dispatch =
                     TextBlock.margin 4.
                 ]
 
+                // Original program
+                locText "AboutOriginal" [
+                    TextBlock.margin (4., 8., 4., 0.)
+                ]
+
                 // Disclaimer
                 locText "AboutDisclaimer" [
                     TextBlock.margin (4., 8.)
@@ -54,7 +59,7 @@ let view dispatch =
                     TextBlock.margin 4.
                     TextBlock.onTapped (fun ev ->
                         ev.Handled <- true
-                        OpenWithShell "https://github.com/iminashi/Rocksmith2014.NET"
+                        OpenWithShell AppVersion.repositoryUrl
                         |> dispatch)
                 ]
             ]
