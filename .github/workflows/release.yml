@@ -47,7 +47,7 @@ jobs:
         include:
         - system: win
           runner: windows-latest
-          files: publish/dlcbuilder-win/installer/*.exe
+          files: publish/dlcbuilder-extended-win/installer/*.exe
         - system: mac
           runner: ubuntu-latest
           files: publish/*.zip

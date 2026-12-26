@@ -10,11 +10,19 @@ open System.IO
 let private createExitCheckFile () =
     using (File.Create(Configuration.exitCheckFilePath)) ignore
 
+/// Includes the original DLC Builder, because it uses the same exit check file.
+let private countRunningPrograms () =
+    use currentProcess = Process.GetCurrentProcess()
+
+    [ currentProcess.ProcessName; "DLCBuilder" ]
+    |> List.distinct
+    |> List.sumBy (fun name -> Process.GetProcessesByName(name).Length)
+
 let init localizer albumArtLoader databaseConnector exitHandler args =
     let commands =
         let wasAbnormalExit =
             File.Exists(Configuration.exitCheckFilePath)
-            && Process.GetProcessesByName("DLCBuilder").Length = 1
+            && countRunningPrograms () = 1
 
         createExitCheckFile ()
 

@@ -75,21 +75,21 @@ let zip workingDir targetFile dirToZip =
 
 let publishBuilder (platform: TargetPlatform) =
     dlcBuilderDir </> "DLCBuilder.fsproj"
-    |> DotNet.publish (createConfig "dlcbuilder" platform false)
+    |> DotNet.publish (createConfig "dlcbuilder-extended" platform false)
 
     // Return the target directory
-    publishDir </> $"dlcbuilder-%O{platform}"
+    publishDir </> $"dlcbuilder-extended-%O{platform}"
 
 let createZipArchive (platform: TargetPlatform) =
-    let targetFile = publishDir </> $"DLCBuilder-%O{platform}-%s{version}.zip"
+    let targetFile = publishDir </> $"DLCBuilderExtended-%O{platform}-%s{version}.zip"
     let dirToZip =
         match platform with
         | Windows ->
-            "dlcbuilder-win"
+            "dlcbuilder-extended-win"
         | MacOS ->
             "DLC Builder Extended.app"
         | Linux ->
-            "dlcbuilder-linux"
+            "dlcbuilder-extended-linux"
 
     if RuntimeInformation.IsOSPlatform(OSPlatform.Windows) then
         let dirToZip = publishDir </> dirToZip

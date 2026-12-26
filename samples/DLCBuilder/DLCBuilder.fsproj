@@ -7,6 +7,9 @@
     <Platforms>x64</Platforms>
     <Authors>iminashi</Authors>
     <NeutralLanguage>en</NeutralLanguage>
+    <AssemblyName>DLCBuilderExtended</AssemblyName>
+    <!-- The embedded files are looked up with the assembly name -->
+    <RootNamespace>$(AssemblyName)</RootNamespace>
     <Product>DLC Builder Extended</Product>
     <AssemblyTitle>DLC Builder Extended</AssemblyTitle>
     <Copyright>Copyright © 2021</Copyright>
