@@ -78,7 +78,7 @@ let private isPlain chord =
 
 let private isSlide sound = getChordNotes sound |> List.exists (hasAttribute "slideTo")
 
-/// There are other rules than in Charter for the chords that are shown without their notes.
+/// Projects with the extension .dcproj have other rules than Charter for the chords that are shown without their notes.
 let private markRepeatedChords beats handShapes sounds =
     let isRepeated chord previousChord previousSound =
         let time = startTime beats chord

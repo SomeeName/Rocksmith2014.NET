@@ -2,7 +2,7 @@
 
 - The program is now called DLC Builder Extended. It can be installed next to the original DLC Builder and uses the same settings.
 - Updated to .NET 10.
-- Projects of chart editors (.rscp from Charter and .dcproj) can be added in the same way as arrangement XML files. The created XML files are in the folder "DLC Builder" next to the project file.
+- Projects of chart editors (.rscp and .dcproj) can be added in the same way as arrangement XML files. The created XML files are in the folder "DLC Builder" next to the project file.
 - Tones, album art, volumes and other song information of a .dcproj project are used if they are not set yet.
 - Added a workaround for revorb failing on macOS.
 - Fixed an issue that prevented the program from working properly on systems with Thai culture settings.

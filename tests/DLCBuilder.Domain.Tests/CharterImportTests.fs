@@ -113,7 +113,7 @@ let tests =
                         [ None; font ]
                         "Only the Japanese vocals can have the font")
 
-        testCase "Dcproj project is added" <| fun _ ->
+        testCase "Project with the extension .dcproj is added" <| fun _ ->
             withProject "guitar-and-bass" id (fun _ path ->
                 let state, _ = Main.update (AddArrangements [| path |]) initialState
 

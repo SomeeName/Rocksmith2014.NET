@@ -57,7 +57,7 @@ let private getFinalBeat (beats: Beat array) arrangement =
         let lastEnd = List.max ends
         beats |> Array.tryFindIndex (fun beat -> beat.Time > lastEnd) |> Option.defaultValue (beats.Length - 1)
 
-/// The start and end phrases and the last section are not saved in the project.
+/// The start and end phrases and the last section can be missing in the project.
 let private addStartAndEnd beats arrangement =
     let points = listItems "eventPoints" arrangement
     let finalBeat = getFinalBeat beats arrangement
