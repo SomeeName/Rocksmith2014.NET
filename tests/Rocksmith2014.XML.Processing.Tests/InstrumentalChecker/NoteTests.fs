@@ -429,8 +429,34 @@ let noteTests =
             let results = checkNotes arr level
 
             Expect.hasLength results 1 "One issue created"
-            Expect.equal results.Head.IssueType InvalidBassArrangementString "Correct issue type"
+            Expect.equal results.Head.IssueType NoteOnMissingString "Correct issue type"
             Expect.equal results.Head.TimeCode (Some 2000) "Correct issue time"
+
+        testCase "Strings that do not exist are detected on guitar" <| fun _ ->
+            let level = Level(Notes = ![ Note(String = 5y, Time = 1000); Note(String = 6y, Time = 2000); Note(String = 7y, Time = 3000) ])
+
+            let getIssueTimes stringCount =
+                let arr = InstrumentalArrangement(Levels = ![ level ]) |> withSongLength
+                stringCount |> Option.iter arr.MetaData.Tuning.SetExtendedStringCount
+                let results = checkNotes arr level
+                Expect.all results (fun x -> x.IssueType = NoteOnMissingString) "Correct issue types"
+                results |> List.choose _.TimeCode
+
+            Expect.equal (getIssueTimes None) [ 2000; 3000 ] "Six strings"
+            Expect.equal (getIssueTimes (Some 7)) [ 3000 ] "Seven strings"
+            Expect.equal (getIssueTimes (Some 8)) [] "Eight strings"
+
+        testCase "Hammer-on after a chord is detected on a string that does not exist" <| fun _ ->
+            let chord = Chord(Time = 1000, ChordId = 0s)
+            let note = Note(String = 6y, Fret = 5y, Time = 2000, IsHammerOn = true)
+            let level = Level(Notes = ![ note ], Chords = ![ chord ])
+            let template = ChordTemplate("", "", Array.replicate 6 -1y, Array.replicate 6 3y)
+            let arr = InstrumentalArrangement(Levels = ![ level ], ChordTemplates = ![ template ]) |> withSongLength
+
+            let results = checkNotes arr level
+
+            Expect.hasLength results 1 "One issue created"
+            Expect.equal results.Head.IssueType NoteOnMissingString "Correct issue type"
 
         testCase "Fret numbers over 24 are detected" <| fun _ ->
             let notes = ![

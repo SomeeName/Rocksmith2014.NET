@@ -130,6 +130,29 @@ let customEventTests =
             Expect.equal arr.Levels.[0].HandShapes.[1].EndTime 1001 "Second handshape ends at end of sustain + 1ms"
             Expect.isTrue (hs.EndTime < 1000) "First handshape was shortened"
 
+        testCase "Slide-out event works for chord on the highest strings of an eight string guitar" <| fun _ ->
+            let unused = List.replicate 6 -1y
+            let template = ChordTemplate("", "", Array.ofList (unused @ [ 1y; 3y ]), Array.ofList (unused @ [ 1y; 3y ]))
+            let cn = ![
+                Note(String = 6y, Fret = 1y, Sustain = 1000, SlideUnpitchTo = 7y)
+                Note(String = 7y, Fret = 3y, Sustain = 1000, SlideUnpitchTo = 9y)
+            ]
+            let arr =
+                InstrumentalArrangement(
+                    Phrases = ![ Phrase("", 0uy, PhraseMask.None) ],
+                    PhraseIterations = ![ PhraseIteration(0, 0) ],
+                    ChordTemplates = ![ template ],
+                    Events = ![ Event("so", 0) ],
+                    Levels = ![ Level(Chords = ![ Chord(ChordNotes = cn) ], HandShapes = ![ HandShape(0s, 0, 1000) ]) ]
+                )
+            arr.MetaData.Tuning.SetExtendedStringCount(8)
+
+            CustomEvents.improve arr
+
+            Expect.hasLength arr.ChordTemplates 2 "A chord template was created"
+            Expect.equal arr.ChordTemplates[1].Frets (Array.ofList (unused @ [ 7y; 9y ])) "Frets are correct"
+            Expect.equal arr.ChordTemplates[1].Fingers (Array.ofList (unused @ [ 1y; 3y ])) "Fingering is correct"
+
         testCase "Slide-out event works for link-next chord" <| fun _ ->
             let templates = ![ ChordTemplate("", "", [| -1y; -1y; 2y; 2y; -1y; -1y; |], [| -1y; -1y; 5y; 5y; -1y; -1y; |]) ]
             let cn = ![

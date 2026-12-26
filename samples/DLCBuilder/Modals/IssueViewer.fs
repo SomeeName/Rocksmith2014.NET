@@ -46,6 +46,7 @@ let private isImportant = function
     | InvalidShowlights
     | OverlappingBendValues
     | InvalidBassArrangementString
+    | NoteOnMissingString
     | LowBassTuningWithoutWorkaround -> true
     | _ -> false
 
