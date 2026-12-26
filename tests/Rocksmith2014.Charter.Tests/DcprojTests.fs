@@ -288,6 +288,20 @@ let tests =
                 [ "a+"; "b+" ]
                 "Vocals are correct"
 
+        testCase "Ignored arrangement that can't be converted does not stop the import" <| fun _ ->
+            let project =
+                loadEdited
+                    "guitar-and-bass"
+                    "<arrangement type=\"Bass\" subtype=\"MAIN\">
+      <tuning type=\"CUSTOM\" strings=\"5\" tuningValues=\"-7,-5,-5,-5,-4\"/>"
+                    "<arrangement type=\"Bass\" subtype=\"MAIN\" ignore=\"true\">
+      <tuning type=\"CUSTOM\" strings=\"5\"/>"
+
+            Expect.sequenceEqual
+                (project.Instrumentals |> List.map (fun arr -> arr.MetaData.Arrangement))
+                [ "Lead" ]
+                "The other arrangement is read"
+
         testCase "Charts that can't be converted give an error" <| fun _ ->
             expectError "slide into a note at position 1 0/1" (fun () -> loadEdited "guitar-and-bass" "staccato=\"T\"" "slideIn=\"below\"")
             expectError "unknown tuning" (fun () -> loadEdited "guitar-and-bass" "tuningValues=\"-7,-5,-5,-5,-4\"" "tuningValues=\"\"")

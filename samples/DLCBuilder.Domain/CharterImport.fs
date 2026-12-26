@@ -84,6 +84,11 @@ let private getVocalsName index isJapanese (vocals: CharterVocals) =
     | "" -> $"%s{prefix}_%i{index + 1}"
     | name -> $"%s{prefix}_%i{index + 1}_%s{name}"
 
+/// Windows tries to log in to another computer as soon as we check if a file exists there, so these paths are not used.
+let private isNetworkPath (path: string) =
+    let path = path.Replace('/', '\\')
+    path.StartsWith(@"\\", StringComparison.Ordinal) || path.StartsWith(@"\??\", StringComparison.Ordinal)
+
 /// Writes the arrangements of the project as XML files into a folder next to the project.
 let import (projectPath: string) =
     let project = CharterProject.load projectPath
@@ -91,6 +96,7 @@ let import (projectPath: string) =
 
     let tryGetFile fileName =
         fileName
+        |> Option.filter (not << isNetworkPath)
         |> Option.map (fun fileName -> Path.Combine(directory, fileName))
         |> Option.filter File.Exists
 

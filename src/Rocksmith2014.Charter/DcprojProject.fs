@@ -261,9 +261,9 @@ let private checkCanBeExported (project: XElement) =
 let rewrite beats (project: XElement) =
     checkCanBeExported project
 
-    // These have no notes, the vocals are saved in a list of their own
+    // Vocal arrangements have no notes, the vocals are saved in a list of their own
     for arrangement in listItems "arrangements" project do
-        if tryAttribute "type" arrangement = Some "Vocal" then arrangement.Remove()
+        if tryAttribute "type" arrangement = Some "Vocal" || isSet "ignore" arrangement then arrangement.Remove()
 
     let tones =
         listItems "dcToneDefinitions" project
