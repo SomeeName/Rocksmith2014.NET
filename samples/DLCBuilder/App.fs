@@ -14,7 +14,7 @@ type App() =
     override this.Initialize() =
         this.Styles.Add(FluentTheme())
         this.RequestedThemeVariant <- ThemeVariant.Dark
-        this.Styles.Load("avares://DLCBuilder/Styles.xaml")
+        this.Styles.Load("avares://DLCBuilderExtended/Styles.xaml")
         this.Name <- AppVersion.programName
 
     override this.OnFrameworkInitializationCompleted() =

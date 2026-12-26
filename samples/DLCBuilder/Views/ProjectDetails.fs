@@ -14,7 +14,7 @@ open DLCBuilder
 open Media
 
 let private coverArtPlaceholder =
-    new Bitmap(AssetLoader.Open(Uri("avares://DLCBuilder/Assets/coverart_placeholder.png")))
+    new Bitmap(AssetLoader.Open(Uri("avares://DLCBuilderExtended/Assets/coverart_placeholder.png")))
 
 let private buildControls state dispatch =
     let canBuild = StateUtils.canStartBuild state

@@ -19,7 +19,7 @@ let createAppBundle buildDir =
     if not <| RuntimeInformation.IsOSPlatform(OSPlatform.Windows) then
         printfn "Setting executable permissions..."
         Shell.cd (contentsDir </> "MacOS")
-        [ "DLCBuilder"; "./Tools/ww2ogg"; "./Tools/revorb" ]
+        [ "DLCBuilderExtended"; "./Tools/ww2ogg"; "./Tools/revorb" ]
         |> List.iter (chmod "+x")
 
     // Copy the icon

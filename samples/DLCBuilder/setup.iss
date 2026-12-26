@@ -2,7 +2,7 @@
 #define MyAppVersion "%VERSION%"
 #define MyAppPublisher "SomeeName"
 #define MyAppURL "https://github.com/SomeeName/dlc-builder-extended"
-#define MyAppExeName "DLCBuilder.exe"
+#define MyAppExeName "DLCBuilderExtended.exe"
 #define MyAppAssocName "Rocksmith 2014 CDLC Project"
 #define MyAppAssocExt ".rs2dlc"
 #define MyAppAssocKey StringChange(MyAppName, " ", "") + MyAppAssocExt
@@ -24,7 +24,7 @@ DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 ; Uncomment the following line to run in non administrative install mode (install for current user only.)
 ;PrivilegesRequired=lowest
-OutputBaseFilename=dlcbuilder-win-%VERSION%
+OutputBaseFilename=dlcbuilder-extended-win-%VERSION%
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
@@ -36,6 +36,10 @@ Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[InstallDelete]
+; Name of the program in version 3.6.0
+Type: files; Name: "{app}\DLCBuilder.exe"
 
 [Files]
 Source: "{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion

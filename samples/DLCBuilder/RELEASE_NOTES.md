@@ -1,3 +1,7 @@
+## x.x.x (Released 20xx-xx-xx)
+
+- The program file is now called DLCBuilderExtended, so that it is not confused with the original DLC Builder. If you pinned the program to the taskbar, you have to pin it again.
+
 ## 3.6.0 (Released 2026-12-26)
 
 This is the first release of DLC Builder Extended, a fork of DLC Builder by iminashi. You can install it next to the original. Both use the same settings.
