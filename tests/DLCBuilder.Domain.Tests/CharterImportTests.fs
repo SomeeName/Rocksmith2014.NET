@@ -93,14 +93,25 @@ let tests =
 
                 Expect.isTrue vocals.Japanese "Vocals are Japanese")
 
+        testCase "The only lyrics of a song are its normal vocals" <| fun _ ->
+            withProject "vocals" (fun text -> text.Replace("text=\"hey\"", "text=\"ヘイ\"")) (fun _ path ->
+                let state, _ = Main.update (AddArrangements [| path |]) initialState
+                let vocals = state.Project.Arrangements |> List.choose Arrangement.pickVocals |> List.exactlyOne
+
+                Expect.isFalse vocals.Japanese "Vocals are not Japanese")
+
         testCase "DotCharter project is added" <| fun _ ->
             withProject "dotcharter" id (fun _ path ->
                 let state, _ = Main.update (AddArrangements [| path |]) initialState
 
                 Expect.equal
                     (getFileNames state)
-                    [ "dlcb_Bass_2.xml"; "dlcb_Lead_1.xml"; "dlcb_Vocals_1_Main.xml"; "dlcb_Vocals_2_Track2.xml" ]
+                    [ "dlcb_Bass_2.xml"; "dlcb_JVocals_2_Track2.xml"; "dlcb_Lead_1.xml"; "dlcb_Vocals_1_Main.xml" ]
                     "Files are correct"
+                Expect.sequenceEqual
+                    (state.Project.Arrangements |> List.choose Arrangement.pickVocals |> List.map _.Japanese)
+                    [ false; true ]
+                    "Only the vocals with Japanese lyrics are Japanese"
                 Expect.equal state.Modal NoModal "There is no error")
 
         testCase "Song information of a DotCharter project is used" <| fun _ ->
