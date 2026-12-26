@@ -15,9 +15,13 @@ open Rocksmith2014.XML
 let private buildDir =
     Path.Combine(AppContext.BaseDirectory, "build_extended")
 
-let private packagePath = Path.Combine(buildDir, "test_v1_rsxr_p.psarc")
-
 let config = { PackageBuildingTests.buildConfig with Platforms = [ PC ] }
+
+let getPackageEnding = function PC -> "_p.psarc" | Mac -> "_m.psarc"
+let getChartDir = function PC -> "songs/bin/generic" | Mac -> "songs/bin/macos"
+
+let private getPackagePath platform =
+    Path.Combine(buildDir, $"test_v1_rsxr{getPackageEnding platform}")
 
 let manifestDir = "manifests/songs_dlc_integrationtest"
 
@@ -79,7 +83,7 @@ let addStandardArrangements count (project: DLCProject) =
 let buildProject targetPath config project =
     buildPackages targetPath config project |> Async.StartAsTask
 
-let private openPackage () = PSARC.OpenFile packagePath
+let private openPackage platform = PSARC.OpenFile(getPackagePath platform)
 
 let getEntry (psarc: PSARC) name =
     task {
@@ -89,9 +93,9 @@ let getEntry (psarc: PSARC) name =
     }
 
 /// Checks that a chart is not encrypted and returns its unpacked data.
-let private getChart psarc name =
+let private getChart psarc platform name =
     task {
-        let! (data: byte array) = getEntry psarc $"songs/bin/generic/integrationtest_{name}.sng"
+        let! (data: byte array) = getEntry psarc $"{getChartDir platform}/integrationtest_{name}.sng"
         Expect.equal (BitConverter.ToInt32(data, 4)) 1 $"{name} is compressed and not encrypted"
 
         use packed = new MemoryStream(data[28..])
@@ -106,6 +110,32 @@ let getManifestAttributes (psarc: PSARC) path =
         use! stream = psarc.GetEntryStream path
         let! manifest = (Manifest.fromJsonStream stream).AsTask()
         return Manifest.getSingletonAttributes manifest
+    }
+
+/// Checks that all files and the aggregate graph use the folders and tags of the platform.
+let expectPlatformPaths (psarc: PSARC) platform =
+    task {
+        let audioDir, tag, otherTag =
+            match platform with
+            | PC -> "audio/windows", "dx9", "macos"
+            | Mac -> "audio/mac", "macos", "dx9"
+
+        for path in psarc.Manifest do
+            if String.startsWith "songs/bin/" path then
+                Expect.stringStarts path $"{getChartDir platform}/" "Chart is in the folder of the platform"
+            elif String.startsWith "audio/" path then
+                Expect.stringStarts path $"{audioDir}/" "Audio is in the folder of the platform"
+
+        let! (data: byte array) = getEntry psarc "integrationtest_aggregategraph.nt"
+        let graph = AggregateGraph.parse (Encoding.UTF8.GetString data)
+
+        for item in graph.Items do
+            Expect.contains psarc.Manifest (item.RelPath.TrimStart '/') "File exists in the package"
+            Expect.stringStarts item.RelPath item.Canonical "Canonical is correct"
+            Expect.isFalse (List.contains otherTag item.Tags) "Item has no tag of the other platform"
+
+            if String.endsWith ".bnk" item.RelPath then
+                Expect.contains item.Tags tag "Sound bank has the tag of the platform"
     }
 
 let expectFailure expected (computation: Async<_>) =
@@ -125,80 +155,87 @@ let private targetPath = WithoutPlatformOrExtension(Path.Combine(buildDir, "test
 [<Tests>]
 let tests =
     testSequenced <| testList "Extended Range Package Building Tests" [
-        testTask "One package is built with all the arrangements" {
+        testTask "One package for each platform is built with all the arrangements" {
             if Directory.Exists(buildDir) then Directory.Delete(buildDir, true)
             Directory.CreateDirectory(buildDir) |> ignore
 
             let! project = loadProject [ createEightString buildDir; createBass buildDir ]
             let project = addStandardArrangements 6 project
-            let! (paths: string array, _) = buildProject targetPath config project
+            let! (paths: string array, _) = buildProject targetPath { config with Platforms = [ PC; Mac ] } project
 
-            Expect.equal paths [| packagePath |] "Name of the package is correct"
-            Expect.hasLength (Directory.GetFiles(buildDir, "*.psarc")) 1 "Only one package was built"
+            Expect.equal paths [| getPackagePath PC; getPackagePath Mac |] "Names of the packages are correct"
+            Expect.hasLength (Directory.GetFiles(buildDir, "*.psarc")) 2 "Only one package was built for each platform"
 
-            let header = File.ReadAllBytes(packagePath)[..31]
-            Expect.equal (Encoding.ASCII.GetString header[..3]) "PSXR" "Magic is correct"
-            Expect.sequenceEqual header[28..] [| 0uy; 0uy; 0uy; 0uy |] "Table of contents is not encrypted"
+            for path in paths do
+                let header = File.ReadAllBytes(path)[..31]
+                Expect.equal (Encoding.ASCII.GetString header[..3]) "PSXR" "Magic is correct"
+                Expect.sequenceEqual header[28..] [| 0uy; 0uy; 0uy; 0uy |] "Table of contents is not encrypted"
         }
 
-        testTask "Package contains correct files" {
-            use psarc = openPackage ()
+        for platform in [ PC; Mac ] do
+            testTask $"{platform} package contains correct files" {
+                use psarc = openPackage platform
 
-            for name in [ "lead"; "lead5"; "lead6"; "bass"; "bass2"; "vocals"; "jvocals" ] do
-                Expect.contains psarc.Manifest $"songs/bin/generic/integrationtest_{name}.sng" "Chart exists"
-                Expect.contains psarc.Manifest $"{manifestDir}/integrationtest_{name}.json" "Manifest exists"
+                for name in [ "lead"; "lead5"; "lead6"; "bass"; "bass2"; "vocals"; "jvocals" ] do
+                    Expect.contains psarc.Manifest $"{getChartDir platform}/integrationtest_{name}.sng" "Chart exists"
+                    Expect.contains psarc.Manifest $"{manifestDir}/integrationtest_{name}.json" "Manifest exists"
 
-            Expect.contains psarc.Manifest "appid.appid" "App ID exists"
-            Expect.contains psarc.Manifest "gamexblocks/nsongs/integrationtest.xblock" "X-block exists"
-            Expect.hasLength (List.distinct psarc.Manifest) psarc.Manifest.Length "No duplicate names"
-        }
-
-        for name, instrument, tuning in
-            [ "lead6", ExtendedSNG.Instrument.Guitar, editedEightStringTuning
-              "bass2", ExtendedSNG.Instrument.Bass, editedBassTuning ] do
-            testTask $"{tuning.Length} string {instrument} has the edited tuning in the chart and the manifests" {
-                use psarc = openPackage ()
-
-                let! (chart: byte array) = getChart psarc name
-                let header = [| yield! "SNXR"B; 1uy; uint8 instrument; uint8 tuning.Length; 0uy |]
-                Expect.sequenceEqual chart[..7] header "Header of the chart is correct"
-
-                use stream = new MemoryStream(chart)
-                let _, sng = ExtendedSNG.read stream
-                Expect.sequenceEqual sng.MetaData.Tuning tuning "Tuning in the chart is correct"
-                Expect.isGreaterThan sng.Levels.Length 1 "Chart has DD levels"
-
-                let! (attributes: Attributes) = getManifestAttributes psarc $"{manifestDir}/integrationtest_{name}.json"
-                use! headerStream = psarc.GetEntryStream $"{manifestDir}/songs_dlc_integrationtest.hsan"
-                let! (headers: Manifest) = (Manifest.fromJsonStream headerStream).AsTask()
-                Expect.isNone headers.RsxrEntries "Header has no hidden entries"
-                let headerAttributes = headers.Entries[attributes.PersistentID].Attributes
-
-                for attr in [ attributes; headerAttributes ] do
-                    Expect.equal attr.ExtendedRange (Some ExtendedRangeMarker.Current) "Manifest has the marker"
-                    Expect.sequenceEqual (attr.Tuning.Value.ToArray()) tuning "Tuning in the manifest is correct"
-                    let isBass = (instrument = ExtendedSNG.Instrument.Bass)
-                    Expect.equal (attr.ArrangementName = "Bass") isBass "Arrangement name is correct"
+                Expect.contains psarc.Manifest "appid.appid" "App ID exists"
+                Expect.contains psarc.Manifest "gamexblocks/nsongs/integrationtest.xblock" "X-block exists"
+                Expect.hasLength (List.distinct psarc.Manifest) psarc.Manifest.Length "No duplicate names"
             }
 
-        testTask "Standard arrangements in the package have standard charts and manifests" {
-            use psarc = openPackage ()
+            testTask $"{platform} package has the folders and tags of the platform" {
+                use psarc = openPackage platform
+                do! expectPlatformPaths psarc platform
+            }
 
-            for name in [ "lead"; "bass" ] do
-                let! (chart: byte array) = getChart psarc name
-                use stream = new MemoryStream(chart)
-                let sng = SNG.Read(BinaryReaders.LittleEndianBinaryReader(stream))
-                let! (attributes: Attributes) = getManifestAttributes psarc $"{manifestDir}/integrationtest_{name}.json"
+            for name, instrument, tuning in
+                [ "lead6", ExtendedSNG.Instrument.Guitar, editedEightStringTuning
+                  "bass2", ExtendedSNG.Instrument.Bass, editedBassTuning ] do
+                testTask $"{tuning.Length} string {instrument} has the edited tuning in the chart and the manifests ({platform})" {
+                    use psarc = openPackage platform
 
-                Expect.equal stream.Position stream.Length "The whole chart was read"
-                Expect.hasLength sng.MetaData.Tuning 6 "Chart has six strings"
-                Expect.isNone attributes.ExtendedRange "Manifest does not have the marker"
-                Expect.hasLength (attributes.Tuning.Value.ToArray()) 6 "Manifest has six strings"
+                    let! (chart: byte array) = getChart psarc platform name
+                    let header = [| yield! "SNXR"B; 1uy; uint8 instrument; uint8 tuning.Length; 0uy |]
+                    Expect.sequenceEqual chart[..7] header "Header of the chart is correct"
 
-            for name in [ "vocals"; "jvocals" ] do
-                let! (chart: byte array) = getChart psarc name
-                Expect.isNonEmpty chart "Vocals can be unpacked"
-        }
+                    use stream = new MemoryStream(chart)
+                    let _, sng = ExtendedSNG.read stream
+                    Expect.sequenceEqual sng.MetaData.Tuning tuning "Tuning in the chart is correct"
+                    Expect.isGreaterThan sng.Levels.Length 1 "Chart has DD levels"
+
+                    let! (attributes: Attributes) = getManifestAttributes psarc $"{manifestDir}/integrationtest_{name}.json"
+                    use! headerStream = psarc.GetEntryStream $"{manifestDir}/songs_dlc_integrationtest.hsan"
+                    let! (headers: Manifest) = (Manifest.fromJsonStream headerStream).AsTask()
+                    Expect.isNone headers.RsxrEntries "Header has no hidden entries"
+                    let headerAttributes = headers.Entries[attributes.PersistentID].Attributes
+
+                    for attr in [ attributes; headerAttributes ] do
+                        Expect.equal attr.ExtendedRange (Some ExtendedRangeMarker.Current) "Manifest has the marker"
+                        Expect.sequenceEqual (attr.Tuning.Value.ToArray()) tuning "Tuning in the manifest is correct"
+                        let isBass = (instrument = ExtendedSNG.Instrument.Bass)
+                        Expect.equal (attr.ArrangementName = "Bass") isBass "Arrangement name is correct"
+                }
+
+            testTask $"Standard arrangements in the {platform} package have standard charts and manifests" {
+                use psarc = openPackage platform
+
+                for name in [ "lead"; "bass" ] do
+                    let! (chart: byte array) = getChart psarc platform name
+                    use stream = new MemoryStream(chart)
+                    let sng = SNG.Read(BinaryReaders.LittleEndianBinaryReader(stream))
+                    let! (attributes: Attributes) = getManifestAttributes psarc $"{manifestDir}/integrationtest_{name}.json"
+
+                    Expect.equal stream.Position stream.Length "The whole chart was read"
+                    Expect.hasLength sng.MetaData.Tuning 6 "Chart has six strings"
+                    Expect.isNone attributes.ExtendedRange "Manifest does not have the marker"
+                    Expect.hasLength (attributes.Tuning.Value.ToArray()) 6 "Manifest has six strings"
+
+                for name in [ "vocals"; "jvocals" ] do
+                    let! (chart: byte array) = getChart psarc platform name
+                    Expect.isNonEmpty chart "Vocals can be unpacked"
+            }
 
         testTask "Show lights can be generated from an eight string arrangement" {
             let! project = loadProject []
@@ -211,23 +248,23 @@ let tests =
             Expect.isTrue (File.Exists(Path.Combine(buildDir, "only_extended_rsxr_p.psarc"))) "Package was built"
         }
 
-        testTask "Mac package is refused" {
-            let! project = loadProject [ createEightString buildDir ]
-            do! expectBuildError "only be built for PC" targetPath { config with Platforms = [ PC; Mac ] } project
-        }
+        for platform in [ PC; Mac ] do
+            let config = { config with Platforms = [ platform ] }
+            let ending = getPackageEnding platform
 
-        testTask "Package name without the extended range ending is refused" {
-            let! project = loadProject [ createEightString buildDir ]
-            let project = addStandardArrangements 6 project
-            let path = Path.Combine(buildDir, "other_p.psarc")
-            do! expectBuildError "_rsxr_p.psarc" (WithPlatformAndExtension path) config project
-            Expect.isFalse (File.Exists path) "No file was created"
-        }
+            testTask $"Package name without the extended range ending is refused ({platform})" {
+                let! project = loadProject [ createEightString buildDir ]
+                let project = addStandardArrangements 6 project
+                let path = Path.Combine(buildDir, $"other{ending}")
+                do! expectBuildError $"_rsxr{ending}" (WithPlatformAndExtension path) config project
+                Expect.isFalse (File.Exists path) "No file was created"
+            }
 
-        testTask "Standard package can't have the extended range ending" {
-            let! project = loadProject []
-            do! expectBuildError "can't end with _rsxr_p.psarc" (WithPlatformAndExtension packagePath) config project
-        }
+            testTask $"Standard package can't have the extended range ending ({platform})" {
+                let! project = loadProject []
+                let targetPath = WithPlatformAndExtension(getPackagePath platform)
+                do! expectBuildError $"can't end with _rsxr{ending}" targetPath config project
+            }
 
         testTask "XML file with another number of strings is refused" {
             let eightString = createEightString buildDir

@@ -60,7 +60,7 @@ let private readPackage includeAnchors path =
                     String.contains "songs/bin" file && Path.GetFileNameWithoutExtension file = name)
 
             use! stream = psarc.GetEntryStream chartPath
-            let! instrument, sng = ExtendedSNG.fromStream stream PC
+            let! instrument, sng = ExtendedSNG.fromStream stream (Platform.fromPackageFileName path)
             attributes.LastConversionDateTime <- ""
             let sng =
                 { sng with
@@ -145,8 +145,14 @@ let tests =
             [ "extended", 6, "_rsxr_p.psarc", true
               "extended_1level", 6, "_rsxr_p.psarc", false
               "shared", 2, "_p.psarc", true
-              "shared_1level", 2, "_p.psarc", false ] do
-            let config = { config with GenerateDD = generateDD }
+              "shared_1level", 2, "_p.psarc", false
+              "extended_mac", 6, "_rsxr_m.psarc", true
+              "shared_mac", 2, "_m.psarc", true ] do
+            let config =
+                { config with
+                    GenerateDD = generateDD
+                    Platforms = [ Platform.fromPackageFileName ending ] }
+
             let packagePath = Path.Combine(buildDir, name, $"test{ending}")
 
             testTask $"Imported {name} package is the same when it is built again" {
@@ -211,7 +217,7 @@ let tests =
                             Some $"_{Partitioner.create project arr |> snd}"
                         | _ -> None)
 
-                let chart = nameOf 8 + (if ending = "_p.psarc" then ".tpx" else ".sng")
+                let chart = nameOf 8 + (if String.startsWith "_rsxr" ending then ".sng" else ".tpx")
                 let manifest = nameOf 8 + ".json"
 
                 do! expectBroken "are missing" (remove chart)
@@ -234,9 +240,49 @@ let tests =
             do! expectBrokenPackage (Path.Combine(buildDir, "shared", "test_p.psarc")) "are missing" removeHidden
         }
 
-        testTask "Package for the mod can't be converted to Mac" {
-            use psarc = PSARC.OpenFile(Path.Combine(buildDir, "extended", "test_rsxr_p.psarc"))
+        for name, standardCount, extendedCount, infix, chartFlags in
+            [ "standard", 2, 0, "", 3
+              "shared", 2, 5, "", 3
+              "extended", 6, 5, "_rsxr", 1 ] do
+            testTask $"Converted {name} package is the same as a Mac package" {
+                let directory = createDirectory $"{name}_convert"
+                let! (project: DLCProject) = loadExtendedProject directory
+                let normal, extended = List.partition (isExtended >> not) project.Arrangements
 
-            Expect.throws (fun () -> (PlatformConverter.pcToMac psarc).GetAwaiter().GetResult()) "Conversion is refused"
-        }
+                let project =
+                    { project with Arrangements = normal @ List.truncate extendedCount extended }
+                    |> addStandardArrangements standardCount
+
+                let targetPath = WithoutPlatformOrExtension(Path.Combine(directory, "test"))
+                let! (paths: string array, _) = buildProject targetPath { config with Platforms = [ PC; Mac ] } project
+                let macPath = Path.Combine(directory, $"test{infix}_m.psarc")
+                Expect.equal paths[1] macPath "Name of the Mac package is correct"
+
+                let convertedPath = Path.Combine(directory, $"converted{infix}_m.psarc")
+                File.Copy(paths[0], convertedPath)
+
+                do!
+                    task {
+                        use psarc = PSARC.OpenFile convertedPath
+                        do! PlatformConverter.pcToMac psarc
+                    }
+
+                // The magic and the encryption flag
+                let readHeader path =
+                    let header = File.ReadAllBytes path
+                    Array.append header[..3] header[28..31]
+
+                Expect.equal (readHeader convertedPath) (readHeader macPath) "Header of the file is the same"
+
+                let! converted = readPackage true convertedPath
+                let! expected = readPackage true macPath
+                Expect.equal converted expected "Files, charts and manifests are the same"
+
+                use psarc = PSARC.OpenFile convertedPath
+                do! expectPlatformPaths psarc Mac
+
+                for path in psarc.Manifest |> List.filter (String.startsWith "songs/bin/") do
+                    let! (data: byte array) = getEntry psarc path
+                    Expect.equal (BitConverter.ToInt32(data, 4)) chartFlags $"Encryption of {path} is correct"
+            }
     ]

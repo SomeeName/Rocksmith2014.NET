@@ -1023,9 +1023,6 @@ let update (msg: Msg) (state: State) =
             match completed with
             | BuildCompleteType.TestNewVersion version ->
                 translatef "BuildNewTestVersionComplete" [| version |]
-            | BuildCompleteType.Release _ | BuildCompleteType.PitchShifted when
-                (ReleasePackageBuilder.getPlatforms config project).Length < config.ReleasePlatforms.Count ->
-                translate "BuildCompleteWithoutMac"
             | _ ->
                 translate "BuildPackageComplete"
 

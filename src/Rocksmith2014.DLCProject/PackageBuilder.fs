@@ -405,22 +405,22 @@ let private createProgressReporter maximum =
 let buildPackages (targetPath: TargetPathType) (config: BuildConfig) (project: DLCProject) : Async<string array * Map<ArrangementId, string list>> =
     async {
         let packageType = DLCProject.getPackageType project
-        let extendedRangeEnding = getPackageEnding ExtendedRangePackage PC
 
-        match targetPath with
-        | WithPlatformAndExtension _ when config.Platforms.Length > 1 ->
+        match targetPath, config.Platforms with
+        | WithPlatformAndExtension path, [ platform ] ->
+            let extendedRangeEnding = getPackageEnding ExtendedRangePackage platform
+
+            match packageType = ExtendedRangePackage, String.endsWith extendedRangeEnding path with
+            | true, false ->
+                failwith $"The name of a package that needs the RS Extended Range mod has to end with %s{extendedRangeEnding}. Open the package with \"Import PSARC File\" instead of quick edit and build a release package."
+            | false, true ->
+                failwith $"The name of a package that also works without the RS Extended Range mod can't end with %s{extendedRangeEnding}. Open the package with \"Import PSARC File\" instead of quick edit and build a release package."
+            | _ ->
+                ()
+        | WithPlatformAndExtension _, _ ->
             failwith "Build config is for multiple platforms, but path given specifies platform!"
-        | WithPlatformAndExtension path when
-            packageType = ExtendedRangePackage && not (String.endsWith extendedRangeEnding path) ->
-            failwith $"The name of a package that needs the RS Extended Range mod has to end with %s{extendedRangeEnding}. Open the package with \"Import PSARC File\" instead of quick edit and build a release package."
-        | WithPlatformAndExtension path when
-            packageType <> ExtendedRangePackage && String.endsWith extendedRangeEnding path ->
-            failwith $"The name of a package that also works without the RS Extended Range mod can't end with %s{extendedRangeEnding}. Open the package with \"Import PSARC File\" instead of quick edit and build a release package."
-        | _ ->
+        | WithoutPlatformOrExtension _, _ ->
             ()
-
-        if DLCProject.hasExtendedRange project && List.contains Mac config.Platforms then
-            failwith "Songs with extended range arrangements can only be built for PC. Select PC as a release platform in the settings."
 
         let! audioConversionTask =
             config.AudioConversionTask

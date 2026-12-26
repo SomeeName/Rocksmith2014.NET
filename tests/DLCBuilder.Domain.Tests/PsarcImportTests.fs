@@ -2,6 +2,7 @@ module PsarcImportTests
 
 open DLCBuilder
 open Expecto
+open Rocksmith2014.Common
 open Rocksmith2014.DLCProject
 open Rocksmith2014.XML
 open System
@@ -31,6 +32,24 @@ let private createSevenString sourcePath targetPath =
     | Ok(Instrumental inst, _) -> Instrumental { inst with Priority = ArrangementPriority.Alternative }
     | other -> failwith $"Unexpected result: {other}"
 
+/// Loads the test project with an added seven string arrangement.
+let private loadProject directory keepStandard =
+    task {
+        let projectDirectory = Path.Combine(AppContext.BaseDirectory, "project")
+        let! (project: DLCProject) = DLCProject.load (Path.Combine(projectDirectory, "Integration_Test.rs2dlc"))
+
+        let sevenString =
+            createSevenString
+                (Path.Combine(projectDirectory, "arr_lead_RS2.xml"))
+                (Path.Combine(directory, "seven.xml"))
+
+        let others =
+            project.Arrangements
+            |> List.filter (fun arr -> keepStandard || Arrangement.getGroup arr <> StandardRange)
+
+        return { project with Arrangements = sevenString :: others }
+    }
+
 let private getExtended (project: DLCProject) =
     project.Arrangements
     |> List.filter (fun arr -> Arrangement.getGroup arr = ExtendedRange)
@@ -43,23 +62,16 @@ let private replacePackage path project =
 [<Tests>]
 let tests =
     testSequenced <| testList "PSARC Import Tests" [
-        for name, keepStandard in [ "shared_p.psarc", true; "extended_rsxr_p.psarc", false ] do
+        for name, keepStandard in
+            [ "shared_p.psarc", true
+              "shared_m.psarc", true
+              "extended_rsxr_p.psarc", false
+              "extended_rsxr_m.psarc", false ] do
             testTask $"Package {name} can be imported and replaced" {
                 let directory = createDirectory name
                 let packagePath = Path.Combine(directory, name)
-                let projectDirectory = Path.Combine(AppContext.BaseDirectory, "project")
-                let! (project: DLCProject) = DLCProject.load (Path.Combine(projectDirectory, "Integration_Test.rs2dlc"))
-
-                let sevenString =
-                    createSevenString
-                        (Path.Combine(projectDirectory, "arr_lead_RS2.xml"))
-                        (Path.Combine(directory, "seven.xml"))
-
-                let others =
-                    project.Arrangements
-                    |> List.filter (fun arr -> keepStandard || Arrangement.getGroup arr <> StandardRange)
-
-                let! _ = replacePackage packagePath { project with Arrangements = sevenString :: others }
+                let! project = loadProject directory keepStandard
+                let! _ = replacePackage packagePath project
 
                 let importDirectory = Path.Combine(directory, "import")
                 let! (imported: PsarcImportTypes.PsarcImportResult) = StateUtils.importPsarc config importDirectory packagePath
@@ -79,4 +91,26 @@ let tests =
                 let replacedInst = getExtended replaced.GeneratedProject |> List.exactlyOne
                 Expect.equal replacedInst.PersistentId inst.PersistentId "Arrangement is still in the package"
             }
+
+        for keepStandard, infix in [ true, ""; false, "_rsxr" ] do
+            for platforms in [ [ PC; Mac ]; [ Mac ] ] do
+                testTask $"Release packages{infix} are built for {platforms}" {
+                    let directory = createDirectory "release"
+                    let! project = loadProject directory keepStandard
+                    let config = { config with ReleasePlatforms = set platforms }
+                    let projectPath = Path.Combine(directory, "test.rs2dlc")
+
+                    let! completed, _ = ReleasePackageBuilder.build (Some projectPath) config project
+
+                    match completed with
+                    | BuildCompleteType.Release paths ->
+                        let endings = platforms |> List.map (function PC -> $"{infix}_p.psarc" | Mac -> $"{infix}_m.psarc")
+                        Expect.hasLength paths endings.Length "Correct number of packages"
+
+                        for path, ending in Seq.zip paths endings do
+                            Expect.stringEnds path $"v{project.Version.Replace('.', '_')}{ending}" "File name is correct"
+                            Expect.isTrue (File.Exists path) "Package was built"
+                    | other ->
+                        failwith $"Unexpected result: {other}"
+                }
     ]
