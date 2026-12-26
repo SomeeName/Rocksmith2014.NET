@@ -85,6 +85,9 @@ let tests =
                     arr.ChordTemplates.Clear()
                     arr.MetaData.Tuning.SetExtendedStringCount(count)
                     arr.MetaData.Tuning.Strings[count - 1] <- 2s
+                    if not isBass then
+                        // Looks like a bass tuning written by Charter
+                        [| -4s; -4s; -4s; -4s; -3s |].CopyTo(arr.MetaData.Tuning.Strings, 0)
                     arr.Save(path)
 
                     let result = Arrangement.fromFile createBaseToneName path
@@ -96,6 +99,30 @@ let tests =
                         Expect.sequenceEqual inst.Tuning arr.MetaData.Tuning.Strings "Tuning is unchanged"
                     | _ ->
                         failwith "Wrong arrangement type"
+                finally
+                    File.Delete(path)
+            }
+
+        for count, charterTuning, expected in
+            [ 5, [| -5s; -5s; -5s; -5s; -4s; 0s |], [| 0s; 0s; 0s; 0s; 0s; 0s |]
+              6, [| -7s; -5s; -5s; -5s; -4s; -4s |], [| -2s; 0s; 0s; 0s; 0s; 0s |] ] do
+            test $"Bass tuning written by Charter is converted for {count} strings" {
+                let path = Path.GetTempFileName()
+
+                try
+                    let arr = InstrumentalArrangement.Load("instrumental.xml")
+                    arr.MetaData.ArrangementProperties.PathLead <- false
+                    arr.MetaData.ArrangementProperties.PathBass <- true
+                    arr.ChordTemplates.Clear()
+                    arr.MetaData.Tuning.SetExtendedStringCount(count)
+                    charterTuning.CopyTo(arr.MetaData.Tuning.Strings, 0)
+                    arr.Save(path)
+
+                    match Arrangement.fromFile createBaseToneName path with
+                    | Ok(Instrumental inst, _) ->
+                        Expect.sequenceEqual inst.Tuning expected "Tuning is relative to standard bass tuning"
+                    | _ ->
+                        failwith "Loading failed"
                 finally
                     File.Delete(path)
             }

@@ -9,6 +9,26 @@ open System.IO
 
 type private Instrument = ExtendedSNG.Instrument
 
+/// Saves the arrangement, converts the file and reads the created chart.
+let private convertFile (arr: InstrumentalArrangement) =
+    async {
+        let xmlFile = Path.GetTempFileName()
+        let sngFile = Path.GetTempFileName()
+
+        try
+            arr.Save(xmlFile)
+            do! ConvertInstrumental.xmlFileToSng xmlFile sngFile PC
+
+            use packed = File.OpenRead(sngFile)
+            use unpacked = new MemoryStream()
+            do! SNG.unpack packed unpacked PC
+            unpacked.Position <- 0L
+            return ExtendedSNG.read unpacked
+        finally
+            File.Delete xmlFile
+            File.Delete sngFile
+    }
+
 /// Creates an arrangement where every string is played as a single note and in a chord with bends and slides.
 let private createArrangement (tuning: int16 list) =
     let stringCount = tuning.Length
@@ -81,24 +101,10 @@ let extendedRangeConversionTests =
                 Expect.sequenceEqual (createArrangement tuning |> getOpenNotes) openNotes "Correct MIDI notes"
 
             testAsync $"{name}: XML file is saved as an extended range chart" {
-                let xmlFile = Path.GetTempFileName()
-                let sngFile = Path.GetTempFileName()
+                let! actualInstrument, sng = createArrangement tuning |> convertFile
 
-                try
-                    (createArrangement tuning).Save(xmlFile)
-                    do! ConvertInstrumental.xmlFileToSng xmlFile sngFile PC
-
-                    use packed = File.OpenRead(sngFile)
-                    use unpacked = new MemoryStream()
-                    do! SNG.unpack packed unpacked PC
-                    unpacked.Position <- 0L
-                    let actualInstrument, sng = ExtendedSNG.read unpacked
-
-                    Expect.equal actualInstrument instrument "Correct instrument"
-                    Expect.hasLength sng.MetaData.Tuning tuning.Length "Correct number of strings"
-                finally
-                    File.Delete xmlFile
-                    File.Delete sngFile
+                Expect.equal actualInstrument instrument "Correct instrument"
+                Expect.hasLength sng.MetaData.Tuning tuning.Length "Correct number of strings"
             }
 
         testCase "Tuning and capo change the pitch of the added strings" <| fun _ ->
@@ -112,11 +118,19 @@ let extendedRangeConversionTests =
         for charterTuning, tuning, lowestNote in
             [ [ -5s; -5s; -5s; -5s; -4s ], [ 0s; 0s; 0s; 0s; 0s ], 23
               [ -7s; -5s; -5s; -5s; -4s; -4s ], [ -2s; 0s; 0s; 0s; 0s; 0s ], 21 ] do
-            testCase $"Charter's tuning for {tuning.Length} string bass is converted" <| fun _ ->
-                let arr = createArrangement charterTuning
+            testAsync $"Charter's tuning for {tuning.Length} string bass is converted" {
+                let! _, sng = createArrangement charterTuning |> convertFile
 
-                Expect.sequenceEqual (ConvertInstrumental.xmlToSng arr).MetaData.Tuning tuning "Correct tuning"
-                Expect.equal (getOpenNotes arr |> Array.head) lowestNote "Correct pitch"
+                Expect.sequenceEqual sng.MetaData.Tuning tuning "Correct tuning"
+                Expect.equal (Array.last sng.Chords).Notes[0] (lowestNote + 1) "Correct pitch on the first fret"
+            }
+
+        testCase "Tuning that was edited to look like one written by Charter is not changed" <| fun _ ->
+            let tuning = [ -5s; -5s; -5s; -5s; -4s ]
+
+            let sng = createArrangement tuning |> ConvertInstrumental.xmlToSng
+
+            Expect.sequenceEqual sng.MetaData.Tuning tuning "Same tuning"
 
         testCase "Six string tuning is not changed in a rhythm arrangement" <| fun _ ->
             // Bass charted as a bonus rhythm arrangement

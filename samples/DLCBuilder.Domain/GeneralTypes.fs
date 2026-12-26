@@ -102,7 +102,8 @@ type BuildValidationError =
     | AlbumArtNotFound
     | MultipleTonesSameKey of conflictingKey: string
     | ConflictingVocals
-    | ExtendedRangeNotSupported
+    | InvalidExtendedRangeStringCount
+    | InvalidExtendedRangeTuning
     | MissingBaseToneKey
     | SamePersistentID
 

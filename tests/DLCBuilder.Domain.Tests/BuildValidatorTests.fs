@@ -46,6 +46,17 @@ let validProject =
       Tones = List.empty
       Author = None }
 
+let guitar stringCount =
+    { instrumental with
+        ExtendedStringCount = Some stringCount
+        Tuning = Array.zeroCreate (max 6 stringCount) }
+
+let bass stringCount =
+    { guitar stringCount with Name = ArrangementName.Bass; RouteMask = RouteMask.Bass }
+
+let validateArrangement inst =
+    BuildValidator.validate { validProject with Arrangements = [ Instrumental inst ] }
+
 let expectError errorType result =
     match result with
     | Ok () ->
@@ -128,10 +139,46 @@ let tests =
             BuildValidator.validate project
             |> expectError ConflictingVocals
 
-        testCase "Detects extended range arrangement" <| fun _ ->
-            let sevenString = { instrumental with ExtendedStringCount = Some 7 }
-            let project = { validProject with Arrangements = [ Instrumental sevenString ] }
+        testCase "Extended range arrangements with the lowest and highest tuning pass" <| fun _ ->
+            for inst in [ guitar 7; guitar 8; bass 5; bass 6 ] do
+                for offset in [ -24s; 24s ] do
+                    let result = validateArrangement { inst with Tuning = Array.map (fun _ -> offset) inst.Tuning }
 
-            BuildValidator.validate project
-            |> expectError ExtendedRangeNotSupported
+                    Expect.isOk result "Validation passed"
+
+        testCase "Detects string count that does not fit the instrument" <| fun _ ->
+            for inst in
+                [ guitar 5
+                  guitar 6
+                  guitar 9
+                  bass 7
+                  bass 8
+                  { guitar 7 with Name = ArrangementName.Bass }
+                  { bass 5 with Name = ArrangementName.Lead }
+                  { guitar 8 with Tuning = Array.zeroCreate 7 } ] do
+                validateArrangement inst
+                |> expectError InvalidExtendedRangeStringCount
+
+        testCase "Detects extended range tuning that is out of range" <| fun _ ->
+            for inst in [ guitar 7; guitar 8; bass 5; bass 6 ] do
+                for offset in [ -25s; 25s ] do
+                    let lastString = inst.ExtendedStringCount.Value - 1
+
+                    validateArrangement { inst with Tuning = Array.updateAt lastString offset inst.Tuning }
+                    |> expectError InvalidExtendedRangeTuning
+
+        testCase "Unused tuning value of five string bass is not checked" <| fun _ ->
+            let inst = bass 5
+            let result = validateArrangement { inst with Tuning = Array.updateAt 5 30s inst.Tuning }
+
+            Expect.isOk result "Validation passed"
+
+        testCase "Mac package is left out for extended range arrangements" <| fun _ ->
+            let extendedProject = { validProject with Arrangements = [ Instrumental(guitar 7) ] }
+            let getPlatforms platforms project =
+                ReleasePackageBuilder.getPlatforms { Configuration.Default with ReleasePlatforms = set platforms } project
+
+            Expect.equal (getPlatforms [ PC; Mac ] extendedProject) [ PC ] "Only PC"
+            Expect.equal (getPlatforms [ Mac ] extendedProject) [ Mac ] "Mac is kept, so that the build shows an error"
+            Expect.hasLength (getPlatforms [ PC; Mac ] validProject) 2 "Both platforms for a standard project"
     ]

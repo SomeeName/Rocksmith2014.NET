@@ -47,10 +47,17 @@ type BuildConfig =
       IdResetConfig: IdResetConfig option
       ProgressReporter: IProgress<float> option }
 
+[<Literal>]
+let private ExtendedRangeSuffix = "_rsxr"
+
 let private getResource (provider: EmbeddedFileProvider) (name: string) =
     provider.GetFileInfo(name).CreateReadStream()
 
 let private toDisposableList items = new DisposableList<_>(items)
+
+let private getPackageEnding isExtendedRange platform =
+    let extendedRangeSuffix = if isExtendedRange then ExtendedRangeSuffix else ""
+    $"%s{extendedRangeSuffix}%s{getPathPart platform Path.PackageSuffix}.psarc"
 
 let private build (buildData: BuildData) (progress: unit -> unit) (targetPath: TargetPathType) (project: DLCProject) (platform: Platform) = async {
     let readFile = Utils.getFileStreamForRead
@@ -58,6 +65,7 @@ let private build (buildData: BuildData) (progress: unit -> unit) (targetPath: T
     let entry name data = { Name = name; Data = data }
     let key = project.DLCKey.ToLowerInvariant()
     let sngMap = buildData.SNGs |> readOnlyDict
+    let isExtendedRange = DLCProject.hasExtendedRange project
 
     let getManifestName arr =
         let name = partition arr |> snd
@@ -108,7 +116,14 @@ let private build (buildData: BuildData) (progress: unit -> unit) (targetPath: T
         |> List.map (fun (arr, sng) ->
             async {
                 let data = MemoryStreamPool.Default.GetStream()
-                do! SNG.savePacked data platform sng
+
+                match arr with
+                | Instrumental { ExtendedStringCount = Some stringCount } ->
+                    do! ExtendedSNG.savePackedUnencrypted data (ExtendedTuning.getInstrument stringCount) sng
+                | _ when isExtendedRange ->
+                    do! SNG.savePackedUnencrypted data sng
+                | _ ->
+                    do! SNG.savePacked data platform sng
 
                 let name =
                     let part = partition arr |> snd
@@ -217,11 +232,11 @@ let private build (buildData: BuildData) (progress: unit -> unit) (targetPath: T
     let path =
         match targetPath with
         | WithoutPlatformOrExtension path ->
-            $"%s{path}%s{getPathPart platform Path.PackageSuffix}.psarc"
+            $"%s{path}%s{getPackageEnding isExtendedRange platform}"
         | WithPlatformAndExtension path ->
             path
 
-    do! PSARC.Create(path, true, [
+    let entries = [
         yield! sngEntries.Items
         yield showlightsEntry
         yield headerEntry
@@ -233,7 +248,12 @@ let private build (buildData: BuildData) (progress: unit -> unit) (targetPath: T
         yield! audioEntries.Items
         yield! fontEntries.Items
         yield toolkitEntry
-        yield appIdEntry ]) |> Async.AwaitTask
+        yield appIdEntry ]
+
+    if isExtendedRange then
+        do! PSARC.CreateExtendedRange(path, entries) |> Async.AwaitTask
+    else
+        do! PSARC.Create(path, true, entries) |> Async.AwaitTask
 
     progress ()
 
@@ -244,7 +264,8 @@ let private setupInstrumental (part: int) (inst: Instrumental) (config: BuildCon
     let xml = InstrumentalArrangement.Load(inst.XmlPath)
 
     // The XML file may have been replaced after it was added to the project
-    xml.MetaData.Tuning.ThrowIfExtendedRange()
+    if Arrangement.getExtendedStringCount xml.MetaData <> inst.ExtendedStringCount then
+        failwith "The number of strings is not the same as in the project. Remove the arrangement from the project and add it again."
 
     xml.MetaData.Part <- int16 part
 
@@ -252,7 +273,8 @@ let private setupInstrumental (part: int) (inst: Instrumental) (config: BuildCon
     xml.Tones.Changes.ForEach(fun tone -> tone.Id <- byte <| Array.IndexOf(xml.Tones.Names, tone.Name))
 
     // Copy the tuning in case it was edited
-    Array.Copy(inst.Tuning, xml.MetaData.Tuning.Strings, 6)
+    let tuning = xml.MetaData.Tuning.Strings
+    Array.Copy(inst.Tuning, tuning, inst.ExtendedStringCount |> Option.defaultValue tuning.Length)
 
     // Fix "high density"
     if xml.Version < 8uy then xml.FixHighDensity()
@@ -371,8 +393,14 @@ let buildPackages (targetPath: TargetPathType) (config: BuildConfig) (project: D
         match targetPath with
         | WithPlatformAndExtension _ when config.Platforms.Length > 1 ->
             failwith "Build config is for multiple platforms, but path given specifies platform!"
+        | WithPlatformAndExtension path when
+            DLCProject.hasExtendedRange project && not (String.endsWith (getPackageEnding true PC) path) ->
+            failwith $"The name of a package with extended range arrangements has to end with %s{getPackageEnding true PC}. Save the project and build a release package instead."
         | _ ->
             ()
+
+        if DLCProject.hasExtendedRange project && List.contains Mac config.Platforms then
+            failwith "Songs with extended range arrangements can only be built for PC. Select PC as a release platform in the settings."
 
         let! audioConversionTask =
             config.AudioConversionTask

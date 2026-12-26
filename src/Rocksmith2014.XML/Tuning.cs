@@ -54,14 +54,13 @@ namespace Rocksmith2014.XML
             ExtendedStringCount = count;
         }
 
-        // TODO: Remove when extended range arrangements can be built
         /// <summary>
         /// Throws a NotSupportedException if this is an extended range tuning.
         /// </summary>
         public void ThrowIfExtendedRange()
         {
             if (IsExtendedRange)
-                throw new NotSupportedException("Extended range arrangements are not supported yet.");
+                throw new NotSupportedException("Extended range arrangements are not supported here.");
         }
 
         private static bool IsValidExtendedStringCount(int count) =>

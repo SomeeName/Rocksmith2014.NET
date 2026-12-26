@@ -5,6 +5,7 @@ open System.IO
 open System.Text.RegularExpressions
 open System.Xml
 open Rocksmith2014.Common
+open Rocksmith2014.Conversion
 open Rocksmith2014.XML
 open Rocksmith2014.DLCProject.ArrangementPropertiesOverride
 
@@ -183,14 +184,42 @@ module Arrangement =
     let isFourStringBass (inst: Instrumental) =
         inst.RouteMask = RouteMask.Bass && inst.ExtendedStringCount.IsNone
 
-    let private getExtendedStringCount (metadata: MetaData) =
+    let internal getExtendedStringCount (metadata: MetaData) =
         if metadata.Tuning.IsExtendedRange then
             Some metadata.Tuning.ExtendedStringCount
         else
             None
 
-    let internal readExtendedStringCount (xmlPath: string) =
-        MetaData.Read(xmlPath) |> getExtendedStringCount
+    /// Bass tunings written by Charter are changed to be relative to standard bass tuning.
+    let private normalizeTuning (inst: Instrumental) =
+        match inst.ExtendedStringCount with
+        | Some count when inst.RouteMask = RouteMask.Bass ->
+            { inst with Tuning = ExtendedTuning.normalizeBassTuning count inst.Tuning }
+        | _ ->
+            inst
+
+    /// Reads the string count, tuning and tuning pitch from the XML file if it is an extended range arrangement.
+    let internal readExtendedTuning (inst: Instrumental) =
+        let metadata = MetaData.Read(inst.XmlPath)
+
+        match getExtendedStringCount metadata with
+        | None ->
+            inst
+        | stringCount ->
+            { inst with
+                ExtendedStringCount = stringCount
+                Tuning = metadata.Tuning.Strings
+                TuningPitch = Utils.centsToTuningPitch (float metadata.CentOffset) }
+            |> normalizeTuning
+
+    /// Changes a bass tuning written by Charter to be relative to standard bass tuning, unless the tuning was edited in the project.
+    let internal normalizeUneditedTuning (inst: Instrumental) =
+        let metadata = MetaData.Read(inst.XmlPath)
+
+        if getExtendedStringCount metadata = inst.ExtendedStringCount && metadata.Tuning.Strings = inst.Tuning then
+            normalizeTuning inst
+        else
+            inst
 
     let getGroup = function
         | Instrumental i when i.ExtendedStringCount.IsSome -> ExtendedRange
@@ -293,6 +322,7 @@ module Arrangement =
                       PersistentId = defaultId
                       CustomAudio = None
                       ArrangementProperties = None }
+                    |> normalizeTuning
                     |> Arrangement.Instrumental
 
                 Ok(arr, Some metadata)

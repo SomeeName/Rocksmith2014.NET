@@ -2,7 +2,6 @@ module Rocksmith2014.DLCProject.Utils
 
 open System
 open FSharp.Extensions
-open Rocksmith2014.Conversion
 
 /// Converts a tuning pitch into cents.
 let tuningPitchToCents (pitch: float) =
@@ -93,8 +92,7 @@ let getExtendedGuitarTuningName (tuning: int16 array) =
 
 /// Returns a name for the tuning of a bass with five or six strings.
 let getExtendedBassTuningName (tuning: int16 array) =
-    ExtendedTuning.normalizeBassTuning tuning
-    |> createTuningName sixStringBass
+    createTuningName sixStringBass tuning
 
 /// If the exception is an aggregate exception, returns the distinct inner exception messages concatenated.
 let distinctExceptionMessages (e: exn) =

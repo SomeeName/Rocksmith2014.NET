@@ -109,6 +109,10 @@ let editTests =
                 Expect.sequenceEqual bytes[..3] "PSXR"B "File identifier is correct"
                 Expect.sequenceEqual bytes[28..31] (Array.zeroCreate 4) "Archive flags are not set"
 
+                Expect.throwsT<System.NotSupportedException>
+                    (fun () -> PSARC.Read(new MemoryStream(bytes)) |> ignore)
+                    "The package can't be opened yet"
+
                 // Apart from the identifier, the file is a normal unencrypted PSARC
                 use memory = new MemoryStream(Array.append "PSAR"B bytes[4..])
                 use psarc = PSARC.Read(memory)

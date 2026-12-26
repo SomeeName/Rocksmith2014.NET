@@ -117,8 +117,10 @@ let removeMutedNotesFromChords (arrangement: InstrumentalArrangement) =
                     |> Option.iter (fun template ->
                         mutedNotes.ForEach(fun n ->
                             let i = int n.String
-                            template.Frets[i] <- -1y
-                            template.Fingers[i] <- -1y)
+                            // The note can be on a string that the arrangement does not have
+                            if i < template.Frets.Length then
+                                template.Frets[i] <- -1y
+                                template.Fingers[i] <- -1y)
                     )
 
                     fixedChordTemplates.Add(chord.ChordId) |> ignore

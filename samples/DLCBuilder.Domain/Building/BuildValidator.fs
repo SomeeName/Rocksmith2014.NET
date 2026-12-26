@@ -2,6 +2,7 @@ module DLCBuilder.BuildValidator
 
 open Rocksmith2014.Common
 open Rocksmith2014.DLCProject
+open Rocksmith2014.SNG
 open System
 open System.IO
 
@@ -12,6 +13,27 @@ let private toneIsUsedInArrangement project toneKey =
             List.contains toneKey inst.AllTones
         | _ ->
             false)
+
+let private hasValidStringCount (inst: Instrumental) =
+    let isBass = inst.RouteMask = RouteMask.Bass
+    let instrument = if isBass then ExtendedSNG.Instrument.Bass else ExtendedSNG.Instrument.Guitar
+
+    match inst.ExtendedStringCount with
+    | Some count ->
+        ExtendedSNG.isExtended instrument count
+        && inst.Tuning.Length >= count
+        && (inst.Name = ArrangementName.Bass) = isBass
+    | None ->
+        true
+
+let private hasValidExtendedTuning (inst: Instrumental) =
+    match inst.ExtendedStringCount with
+    | Some count ->
+        inst.Tuning
+        |> Array.truncate count
+        |> Array.forall ExtendedSNG.isValidTuningOffset
+    | None ->
+        true
 
 let private validators =
     [
@@ -78,14 +100,21 @@ let private validators =
 
             if isError then Error ConflictingVocals else Ok()
 
-        // TODO: Remove when extended range arrangements can be built
         fun project ->
-            let isError =
+            let isValid =
                 project.Arrangements
                 |> List.choose Arrangement.pickInstrumental
-                |> List.exists _.ExtendedStringCount.IsSome
+                |> List.forall hasValidStringCount
 
-            if isError then Error ExtendedRangeNotSupported else Ok()
+            if isValid then Ok() else Error InvalidExtendedRangeStringCount
+
+        fun project ->
+            let isValid =
+                project.Arrangements
+                |> List.choose Arrangement.pickInstrumental
+                |> List.forall hasValidExtendedTuning
+
+            if isValid then Ok() else Error InvalidExtendedRangeTuning
     ]
 
 /// Validates the project for missing files and other errors.

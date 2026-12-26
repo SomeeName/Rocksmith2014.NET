@@ -48,6 +48,7 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <Compile Include="PackageBuildingTests.fs" />
+    <Compile Include="ExtendedRangeBuildingTests.fs" />
     <Compile Include="PsarcImportTests.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
