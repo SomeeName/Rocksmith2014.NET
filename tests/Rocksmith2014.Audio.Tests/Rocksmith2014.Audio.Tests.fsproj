@@ -21,6 +21,9 @@
     <None Include="BWV0573_vorbis.ogg">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Include="tones_page_boundary.ogg">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Include="BWV0573_wwise.wem">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
