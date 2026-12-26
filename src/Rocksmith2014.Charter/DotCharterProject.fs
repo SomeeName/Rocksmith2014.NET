@@ -133,12 +133,14 @@ let private rewriteTuning arrangement =
             setValue "type" "CUSTOM" tuning
             setValue "tuningValues" (String.Join(",", converted)) tuning
 
-let private rewriteLevel beats level =
+let private rewriteLevel beats templates level =
     [ "sounds"; "handShapes"; "anchors" ] |> List.iter (fun name -> sortByTime beats name level)
 
     // Hand shapes without a chord are only used inside DotCharter
     for handShape in listItems "handShapes" level do
         if not (hasAttribute "templateId" handShape) then handShape.Remove()
+
+    DotCharterSounds.rewrite beats templates (listItems "handShapes" level) (listItems "sounds" level)
 
 let private rewriteChordName template =
     let name = tryAttribute "chordName" template |> Option.defaultValue ""
@@ -159,7 +161,8 @@ let private rewriteArrangement beats arrangement =
 
     listItems "chordTemplates" arrangement |> List.iter rewriteChordName
 
-    listItems "levels" arrangement |> List.iter (rewriteLevel beats)
+    let templates = listItems "chordTemplates" arrangement |> Array.ofList
+    listItems "levels" arrangement |> List.iter (rewriteLevel beats templates)
 
     addPhraseIterations arrangement
     addStartAndEnd beats arrangement
