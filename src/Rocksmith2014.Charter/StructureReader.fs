@@ -87,7 +87,7 @@ let readEvents beats arrangement eventPoints =
 
     let isChanged (previous: Beat) (beat: Beat) =
         previous.BeatsInMeasure <> beat.BeatsInMeasure
-        || (isFromDotCharter arrangement && previous.NoteValue <> beat.NoteValue)
+        || (isDcproj arrangement && previous.NoteValue <> beat.NoteValue)
 
     let timeSignatures =
         beats
@@ -173,6 +173,6 @@ let addPhrases beats (arrangement: XElement) eventPoints (converted: Instrumenta
     addIfMissing "COUNT" (getCountTime beats (List.tryHead phrasePoints |> Option.map (startTime beats)))
     addIfMissing "END" (getEndTime beats eventPoints)
 
-    if isFromDotCharter arrangement then
+    if isDcproj arrangement then
         for iteration in iterations do
             iteration.HeroLevels <- getHeroLevels phrases[iteration.PhraseId].MaxDifficulty

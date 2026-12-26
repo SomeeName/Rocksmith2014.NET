@@ -170,7 +170,7 @@
   "WavOggFlacFiles": "Audio Files",
   "WemFiles": "Wwise Audio Files",
   "XMLFiles": "Rocksmith Arrangement Files",
-  "ArrangementFiles": "Rocksmith Arrangements, Charter and DotCharter Projects",
+  "ArrangementFiles": "Rocksmith Arrangements, .rscp and .dcproj Projects",
   "ImageFiles": "Image Files",
   "DDSFiles": "DDS Texture Files",
   "ProfileFiles": "_PRFLDB Files",

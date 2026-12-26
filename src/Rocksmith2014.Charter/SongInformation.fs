@@ -7,7 +7,7 @@ type ToneDefinition =
       /// The tone in the JSON format of the game.
       Json: string }
 
-/// Information about the song that only DotCharter projects have.
+/// Information about the song that only .dcproj projects have.
 type SongInformation =
     { ArtistNameSort: string option
       JapaneseTitle: string option
@@ -34,7 +34,7 @@ module internal SongInformationReader =
         let tryNumber name =
             tryRead name |> Option.map (parseDecimal name >> float)
 
-        { ArtistNameSort = if isFromDotCharter project then tryRead "artistNameSort" else None
+        { ArtistNameSort = if isDcproj project then tryRead "artistNameSort" else None
           JapaneseTitle = tryRead "dcJapaneseTitle"
           JapaneseArtistName = tryRead "dcJapaneseArtist"
           DLCKey = tryRead "dcDlcKey"

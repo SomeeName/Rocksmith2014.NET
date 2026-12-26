@@ -52,7 +52,7 @@ let tests =
             expectError "old version" (fun () -> loadEdited "guitar6" "<chartFormatVersion>3" "<chartFormatVersion>2")
 
         testCase "Other files give an error" <| fun _ ->
-            expectError "not a Charter or DotCharter project" (fun () -> loadEdited "vocals" "project>" "song>")
+            expectError "not a .rscp or .dcproj project" (fun () -> loadEdited "vocals" "project>" "song>")
             expectError "not valid XML" (fun () -> loadEdited "vocals" "</project>" "")
 
         testCase "Invalid values give an error" <| fun _ ->

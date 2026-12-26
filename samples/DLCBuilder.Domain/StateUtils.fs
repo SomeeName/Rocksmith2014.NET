@@ -436,7 +436,7 @@ let private addImportedAudio (imported: CharterImport.ImportedProject list) (sta
     | _ ->
         state, Cmd.none
 
-/// Adds the arrangements from XML files and projects of Charter and DotCharter.
+/// Adds the arrangements from XML files and projects of chart editors.
 /// The song information, audio, album art and tones of the projects are used if they are not set already.
 let addArrangementsAndCharterProjects fileNames (state: State) =
     let charterProjects, xmlFiles =

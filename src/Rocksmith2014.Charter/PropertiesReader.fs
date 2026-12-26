@@ -58,7 +58,7 @@ let read (tuning: ChartTuning) (arrangement: XElement) =
         let start = if note.Name.LocalName = "chordNote" then note.Parent else note
         attribute "ep" note <> attribute "p" start
 
-    // Properties that the user can set in DotCharter
+    // Properties that the user can set in .dcproj projects
     let isStored name =
         match arrangement.Element "dcArrangementProperties" with
         | null -> false
@@ -70,7 +70,7 @@ let read (tuning: ChartTuning) (arrangement: XElement) =
         if hasStoredPath then isStored storedName else arrangementType = Some typeName
 
     let isFingerPicked storedName =
-        if isFromDotCharter arrangement then isStored storedName else isBass && not isPicked
+        if isDcproj arrangement then isStored storedName else isBass && not isPicked
 
     ArrangementProperties(
         Represent = (subtype = "MAIN"),

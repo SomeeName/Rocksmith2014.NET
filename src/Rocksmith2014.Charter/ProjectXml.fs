@@ -76,7 +76,7 @@ module internal ProjectXml =
         | child -> child.Value
 
     /// The programs save the same format, but do some things differently when they export an arrangement.
-    let isFromDotCharter (element: XElement) =
+    let isDcproj (element: XElement) =
         not (isNull (element.Document.Root.Element "dcWriterVersion"))
 
     let readBeat (element: XElement) =

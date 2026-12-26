@@ -14,7 +14,7 @@ let private withProject name (edit: string -> string) test =
     let directory = Directory.CreateTempSubdirectory().FullName
 
     try
-        let extension = if name = "dotcharter" then "dcproj" else "rscp"
+        let extension = if name = "guitar-and-bass" then "dcproj" else "rscp"
         let path = Path.Combine(directory, $"project.{extension}")
         File.WriteAllText(path, edit (File.ReadAllText $"{name}.{extension}"))
         test directory path
@@ -102,7 +102,7 @@ let tests =
 
         testCase "Font next to the project is used for the Japanese vocals" <| fun _ ->
             for files, hasFont in [ [ "lyrics.dds"; "lyrics.glyphs.xml" ], true; [ "lyrics.dds" ], false ] do
-                withProject "dotcharter" id (fun directory path ->
+                withProject "guitar-and-bass" id (fun directory path ->
                     for file in files do File.WriteAllText(Path.Combine(directory, file), "")
 
                     let state, _ = Main.update (AddArrangements [| path |]) initialState
@@ -113,8 +113,8 @@ let tests =
                         [ None; font ]
                         "Only the Japanese vocals can have the font")
 
-        testCase "DotCharter project is added" <| fun _ ->
-            withProject "dotcharter" id (fun _ path ->
+        testCase "Dcproj project is added" <| fun _ ->
+            withProject "guitar-and-bass" id (fun _ path ->
                 let state, _ = Main.update (AddArrangements [| path |]) initialState
 
                 Expect.equal
@@ -127,8 +127,8 @@ let tests =
                     "Only the vocals with Japanese lyrics are Japanese"
                 Expect.equal state.Modal NoModal "There is no error")
 
-        testCase "Song information of a DotCharter project is used" <| fun _ ->
-            withProject "dotcharter" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
+        testCase "Song information of a .dcproj project is used" <| fun _ ->
+            withProject "guitar-and-bass" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
                 let audioPath = Path.Combine(directory, "audio.wav")
                 let coverPath = Path.Combine(directory, "cover.png")
                 writeWaveFile audioPath 9
@@ -156,7 +156,7 @@ let tests =
                     "Volumes are not calculated")
 
         testCase "Song information that is already set is not replaced" <| fun _ ->
-            withProject "dotcharter" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
+            withProject "guitar-and-bass" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
                 writeWaveFile (Path.Combine(directory, "audio.wav")) 9
                 File.WriteAllText(Path.Combine(directory, "cover.png"), "")
                 let text value = { Value = value; SortValue = value }
@@ -184,7 +184,7 @@ let tests =
                 Expect.isEmpty (getMessages cmd) "There is no message")
 
         testCase "Song information is used if a Charter project is added first" <| fun _ ->
-            withProject "dotcharter" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
+            withProject "guitar-and-bass" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
                 let audioPath = Path.Combine(directory, "audio.wav")
                 writeWaveFile audioPath 9
                 writeWaveFile (Path.Combine(directory, "charter.wav")) 9
@@ -200,8 +200,8 @@ let tests =
                 Expect.equal project.AudioPreviewStartTime (Some(TimeSpan.FromSeconds 1.5)) "Preview start is correct"
                 Expect.equal project.AudioFile { Path = audioPath; Volume = -9.5 } "Audio file with a volume is used")
 
-        testCase "Song information of the first of two DotCharter projects is used" <| fun _ ->
-            withProject "dotcharter" id (fun directory path ->
+        testCase "Song information of the first of two .dcproj projects is used" <| fun _ ->
+            withProject "guitar-and-bass" id (fun directory path ->
                 let secondPath = Path.Combine(directory, "second.dcproj")
                 File.WriteAllText(secondPath, File.ReadAllText(path).Replace("テスト曲", "別の曲").Replace("TestKey-1", "OtherKey-1"))
 
@@ -211,7 +211,7 @@ let tests =
                 Expect.equal project.JapaneseTitle (Some "テスト曲") "Japanese title is correct")
 
         testCase "Tones with the same key in two projects are added once" <| fun _ ->
-            withProject "dotcharter" id (fun directory path ->
+            withProject "guitar-and-bass" id (fun directory path ->
                 let secondPath = Path.Combine(directory, "second.dcproj")
                 File.Copy(path, secondPath)
 
@@ -219,8 +219,8 @@ let tests =
 
                 Expect.equal (state.Project.Tones |> List.map (fun tone -> tone.Key)) [ "clean"; "lead" ] "Tones are correct")
 
-        testCase "Audio file of a DotCharter project is converted if this is enabled" <| fun _ ->
-            withProject "dotcharter" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
+        testCase "Audio file of a .dcproj project is converted if this is enabled" <| fun _ ->
+            withProject "guitar-and-bass" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
                 let audioPath = Path.Combine(directory, "audio.wav")
                 writeWaveFile audioPath 9
                 let state = { initialState with Config = { initialState.Config with AutoAudioConversion = true } }
@@ -233,7 +233,7 @@ let tests =
                     "Messages are correct")
 
         testCase "Album art in a format that DLC Builder can't use is not set" <| fun _ ->
-            withProject "dotcharter" (fun text -> text.Replace("cover.png", "cover.webp")) (fun directory path ->
+            withProject "guitar-and-bass" (fun text -> text.Replace("cover.png", "cover.webp")) (fun directory path ->
                 File.WriteAllText(Path.Combine(directory, "cover.webp"), "")
 
                 let _, cmd = Main.update (AddArrangements [| path |]) initialState
@@ -241,13 +241,13 @@ let tests =
                 Expect.isEmpty (getMessages cmd) "There is no message")
 
         testCase "Artist sort name is not used for the artist of another file" <| fun _ ->
-            withProject "dotcharter" id (fun _ path ->
+            withProject "guitar-and-bass" id (fun _ path ->
                 let update files = (Main.update (AddArrangements files) initialState |> fst).Project.ArtistName
 
                 Expect.equal (update [| path; "instrumental.xml" |]) (update [| "instrumental.xml" |]) "Artist is from the XML file")
 
         testCase "Volume of a preview file that is already set is not replaced" <| fun _ ->
-            withProject "dotcharter" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
+            withProject "guitar-and-bass" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
                 writeWaveFile (Path.Combine(directory, "audio.wav")) 9
                 let preview: AudioFile = { Path = "user_preview.wav"; Volume = -4.0 }
                 let state = { initialState with Project = { initialState.Project with AudioPreviewFile = preview } }
@@ -258,7 +258,7 @@ let tests =
                 Expect.equal state.Project.AudioFile.Volume -9.5 "Volume of the audio file is from the project")
 
         testCase "Tone that can't be used gives an error" <| fun _ ->
-            withProject "dotcharter" (fun text -> text.Replace("\"-15.000\"", "15")) (fun _ path ->
+            withProject "guitar-and-bass" (fun text -> text.Replace("\"-15.000\"", "15")) (fun _ path ->
                 let state, _ = Main.update (AddArrangements [| path |]) initialState
 
                 Expect.equal (state.Project.Tones |> List.map (fun tone -> tone.Key)) [ "clean" ] "Other tone was added"
@@ -334,7 +334,7 @@ let tests =
                 match state.Modal with
                 | ErrorMessage (message, None) ->
                     Expect.stringContains message "project.rscp" "File is named"
-                    Expect.stringContains message "newer version of Charter" "Reason is shown"
+                    Expect.stringContains message "newer version of the chart editor" "Reason is shown"
                 | _ ->
                     failtest "Expected an error message"
 

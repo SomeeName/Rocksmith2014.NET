@@ -7,7 +7,7 @@ A desktop app for making custom songs (CDLC) for Rocksmith 2014, for Windows, ma
 This is a fork of [DLC Builder](https://github.com/iminashi/Rocksmith2014.NET) by iminashi. It adds:
 
 - Arrangements for seven- and eight-string guitar and five- and six-string bass. To play them you need the [RS Extended Range](https://github.com/SomeeName/rs-extended-range) mod.
-- Import of [Charter](https://github.com/Lordszynencja/Charter) and DotCharter projects.
+- Import of [Charter](https://github.com/Lordszynencja/Charter) projects (.rscp) and .dcproj projects.
 
 ![DLC Builder screenshot](./.github/images/screenshot.png)
 
@@ -45,7 +45,7 @@ Contains functionality for converting between wav, ogg and wem files, creating p
 
 ### Charter
 
-Contains functionality for reading project files of the chart editors [Charter](https://github.com/Lordszynencja/Charter) and DotCharter.
+Contains functionality for reading the project files of chart editors: .rscp from [Charter](https://github.com/Lordszynencja/Charter) and .dcproj.
 
 ### Common
 

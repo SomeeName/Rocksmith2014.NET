@@ -1,5 +1,5 @@
-/// Rewrites the notes and chords of a DotCharter project, so that they can be read like the ones from Charter.
-module internal Rocksmith2014.Charter.DotCharterSounds
+/// Rewrites the notes and chords of a .dcproj project, so that they can be read like the ones from Charter.
+module internal Rocksmith2014.Charter.DcprojSounds
 
 open System.Xml.Linq
 open ProjectXml
@@ -27,7 +27,7 @@ let private rewritePickScrape fret note =
 let private rewriteMarks fret (sound: XElement) =
     if hasAttribute "slideIn" sound then
         let position = sound.AncestorsAndSelf() |> Seq.pick (tryAttribute "p")
-        fail $"The project has a slide into a note at position %s{position}. These can't be imported yet. Use the XML files that DotCharter exports instead."
+        fail $"The project has a slide into a note at position %s{position}. These can't be imported yet. Use the XML files that the chart editor exports instead."
 
     if isSet "staccato" sound then mark "accent" sound
     if isSet "leftHandTap" sound && not (hasAttribute "hopo" sound) then setValue "hopo" "HAMMER_ON" sound
@@ -78,7 +78,7 @@ let private isPlain chord =
 
 let private isSlide sound = getChordNotes sound |> List.exists (hasAttribute "slideTo")
 
-/// DotCharter has other rules than Charter for the chords that are shown without their notes.
+/// There are other rules than in Charter for the chords that are shown without their notes.
 let private markRepeatedChords beats handShapes sounds =
     let isRepeated chord previousChord previousSound =
         let time = startTime beats chord
