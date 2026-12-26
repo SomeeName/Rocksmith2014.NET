@@ -184,6 +184,10 @@ let tests =
             Expect.isOk (validateWith [ alternative; bass 5 ]) "Other path"
             Expect.isOk (validateWith [ instrumental; { guitar 7 with Priority = ArrangementPriority.Alternative; PersistentId = Guid.NewGuid() } ]) "Standard main arrangement"
 
+            // With more than five, the package needs the mod
+            let sixStandard = List.init 6 (fun _ -> { alternative with PersistentId = Guid.NewGuid() })
+            Expect.isOk (validateWith (guitar 7 :: sixStandard)) "Package that needs the mod"
+
         testCase "Mac package is left out for extended range arrangements" <| fun _ ->
             let extendedProject = { validProject with Arrangements = [ Instrumental(guitar 7) ] }
             let getPlatforms platforms project =

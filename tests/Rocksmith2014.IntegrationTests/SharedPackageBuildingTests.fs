@@ -109,6 +109,7 @@ let tests =
             Expect.containsAll (List.map fst entries) (getIds StandardRange @ getIds Other) "Visible IDs are correct"
             Expect.hasLength entries 4 "Only normal arrangements and vocals are visible"
             Expect.hasLength hiddenEntries 2 "Two arrangements are hidden"
+            Expect.equal (Manifest.getAllEntries header) (entries @ hiddenEntries) "All entries are returned"
 
             for _, entry in entries do
                 Expect.isNone entry.Attributes.ExtendedRange "Visible entry has no marker"
