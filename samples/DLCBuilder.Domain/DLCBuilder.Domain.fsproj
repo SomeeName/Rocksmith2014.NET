@@ -45,6 +45,7 @@
     <Compile Include="OnlineUpdate.fs" />
     <Compile Include="Downloader.fs" />
     <Compile Include="PreviewUtils.fs" />
+    <Compile Include="CharterImport.fs" />
     <Compile Include="StateTypes.fs" />
     <Compile Include="StateUtils.fs" />
     <Compile Include="EditFunctions.fs" />
@@ -59,6 +60,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rocksmith2014.Audio\Rocksmith2014.Audio.fsproj" />
+    <ProjectReference Include="..\..\src\Rocksmith2014.Charter\Rocksmith2014.Charter.fsproj" />
     <ProjectReference Include="..\..\src\Rocksmith2014.DLCProject\Rocksmith2014.DLCProject.fsproj" />
     <ProjectReference Include="..\..\src\Rocksmith2014.EOF\Rocksmith2014.EOF.fsproj" />
     <ProjectReference Include="..\DLCBuilder.JapaneseLyricsCreator\DLCBuilder.JapaneseLyricsCreator.fsproj" />

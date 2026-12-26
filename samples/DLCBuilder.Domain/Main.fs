@@ -448,11 +448,11 @@ let update (msg: Msg) (state: State) =
         removeTask (VolumeCalculation target) { state with Project = project }, Cmd.none
 
     | AddArrangements files ->
-        let newState = addArrangements files state
+        let newState, audioFile = addArrangementsAndCharterProjects files state
 
         // Prompt to save a project file if auto-save is enabled
         // Only when first adding arrangements into a new project
-        let cmd =
+        let saveCmd =
             if state.Config.AutoSave &&
                state.OpenProjectFile.IsNone &&
                state.Project.Arrangements.IsEmpty &&
@@ -462,7 +462,12 @@ let update (msg: Msg) (state: State) =
             else
                 Cmd.none
 
-        newState, cmd
+        let audioCmd =
+            audioFile
+            |> Option.map (SetAudioFile >> Cmd.ofMsg)
+            |> Option.defaultValue Cmd.none
+
+        newState, Cmd.batch [ audioCmd; saveCmd ]
 
     | SetSelectedArrangementIndex index ->
         if index < project.Arrangements.Length then

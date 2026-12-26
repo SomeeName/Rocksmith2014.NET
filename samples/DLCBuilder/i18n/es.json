@@ -1,5 +1,6 @@
 ﻿{
   "UnknownArrangementError": "No es un arreglo para Rocksmith 2014.",
+  "CharterImportError": "No se pudo importar el proyecto de Charter.",
   "EofExtVocalsFileError": "Este archivo de letras no puede ser usado.\nUsa el archivo XML que no incluye '_EXT' en el nombre.",
   "Select": "Seleccionar",
   "SelectAudioFile": "Seleccionar archivo de audio",
@@ -164,6 +165,7 @@
   "WavOggFlacFiles": "Archivos de Audio",
   "WemFiles": "Archivos de Audio Wwise",
   "XMLFiles": "Archivos de Arreglo de Rocksmith",
+  "ArrangementFiles": "Arreglos de Rocksmith y proyectos de Charter",
   "ImageFiles": "Archivos de Imagen",
   "DDSFiles": "Archivos de Textura DDS",
   "ProfileFiles": "Archivos _PRFLDB",
