@@ -18,6 +18,10 @@ let import progress (psarcPath: string) (targetDirectory: string) =
         use psarc = PSARC.OpenFile(psarcPath)
         let psarcContents = psarc.Manifest
 
+        // Without this, the hidden arrangements would be lost when the package is replaced
+        if psarcContents |> List.exists (String.endsWith ".tpx") then
+            failwith "Packages with extended range arrangements can't be opened yet."
+
         let dlcKey =
             match psarcContents |> filterFilesWithExtension "xblock" with
             | [ xblock ] ->

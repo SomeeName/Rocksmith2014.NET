@@ -8,18 +8,21 @@ open Rocksmith2014.Common
 
 type Manifest =
     { Entries: Map<string, AttributesContainer>
+      /// The extended range arrangements in the header of a shared package. Only the RS Extended Range mod reads them.
+      RsxrEntries: Map<string, AttributesContainer> option
       ModelName: string
       IterationVersion: Nullable<int>
       InsertRoot: string }
 
 module Manifest =
-    let private createInternal (attrs: Attributes list) (modelName: string option) (iterationVersion: int option) (insertRoot: string) =
-        let entries =
-            attrs
-            |> List.map (fun a -> a.PersistentID, { Attributes = a })
-            |> Map.ofList
+    let private createEntries (attrs: Attributes list) =
+        attrs
+        |> List.map (fun a -> a.PersistentID, { Attributes = a })
+        |> Map.ofList
 
-        { Entries = entries
+    let private createInternal (attrs: Attributes list) (modelName: string option) (iterationVersion: int option) (insertRoot: string) =
+        { Entries = createEntries attrs
+          RsxrEntries = None
           ModelName = modelName |> Option.toObj
           IterationVersion = iterationVersion |> Option.toNullable
           InsertRoot = insertRoot }
@@ -31,6 +34,15 @@ module Manifest =
     /// Creates a manifest header from the given list of attributes objects.
     let createHeader (attrs: Attributes list) =
         createInternal attrs None None "Static.Songs.Headers"
+
+    /// Creates the manifest header of a shared package.
+    let createSharedHeader (visible: Attributes list) (hidden: Attributes list) =
+        { createHeader visible with RsxrEntries = Some(createEntries hidden) }
+
+    /// Returns all the entries of a manifest header, including the hidden ones of a shared package.
+    let getAllEntries (manifest: Manifest) =
+        Map.toList manifest.Entries
+        @ (manifest.RsxrEntries |> Option.map Map.toList |> Option.defaultValue [])
 
     /// Returns the attributes from a manifest expected to have only one entry.
     let getSingletonAttributes (manifest: Manifest) =

@@ -173,6 +173,17 @@ let tests =
 
             Expect.isOk result "Validation passed"
 
+        testCase "Detects extended range main arrangement on a path with a standard arrangement" <| fun _ ->
+            let alternative = { instrumental with Priority = ArrangementPriority.Alternative; PersistentId = Guid.NewGuid() }
+            let validateWith arrangements =
+                BuildValidator.validate { validProject with Arrangements = List.map Instrumental arrangements }
+
+            validateWith [ alternative; guitar 7 ]
+            |> expectError ExtendedRangeMainArrangement
+
+            Expect.isOk (validateWith [ alternative; bass 5 ]) "Other path"
+            Expect.isOk (validateWith [ instrumental; { guitar 7 with Priority = ArrangementPriority.Alternative; PersistentId = Guid.NewGuid() } ]) "Standard main arrangement"
+
         testCase "Mac package is left out for extended range arrangements" <| fun _ ->
             let extendedProject = { validProject with Arrangements = [ Instrumental(guitar 7) ] }
             let getPlatforms platforms project =

@@ -362,6 +362,11 @@ let private initAttributesCommon (name: string) (dlcKey: string) (levels: int) (
         attr.SongEvent <- $"Play_%s{project.DLCKey}"
     attr.SongXml <- $"urn:application:xml:%s{dlcKey}_%s{name}"
 
+    if DLCProject.isHidden project arrangement then
+        // The game gets the file extension of the chart (tpx) from this type
+        attr.SongAsset <- $"urn:application:physx-terrain:%s{dlcKey}_%s{name}"
+        attr.SongXml <- attr.ShowlightsXML
+
     attr
 
 /// Initializes attributes that are common to instrumental arrangement headers and non-headers.

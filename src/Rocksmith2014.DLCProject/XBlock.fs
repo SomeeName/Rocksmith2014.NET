@@ -53,6 +53,8 @@ let create (platform: Platform) (project: DLCProject) =
         |> List.choose (function
             | Showlights _ ->
                 None
+            | arr when DLCProject.isHidden project arr ->
+                None
             | arr ->
                 let fileName = partition arr |> snd
                 let lyricArt =

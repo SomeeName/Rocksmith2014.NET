@@ -35,6 +35,18 @@ let private hasValidExtendedTuning (inst: Instrumental) =
     | None ->
         true
 
+/// Without the mod, the game needs a standard arrangement as the main one of a path.
+let private hasExtendedMainWithStandard project =
+    let extended, standard =
+        project.Arrangements
+        |> List.choose Arrangement.pickInstrumental
+        |> List.partition _.ExtendedStringCount.IsSome
+
+    extended
+    |> List.exists (fun ext ->
+        ext.Priority = ArrangementPriority.Main
+        && standard |> List.exists (fun inst -> inst.RouteMask = ext.RouteMask))
+
 let private validators =
     [
         fun project ->
@@ -115,6 +127,13 @@ let private validators =
                 |> List.forall hasValidExtendedTuning
 
             if isValid then Ok() else Error InvalidExtendedRangeTuning
+
+        fun project ->
+            let isError =
+                DLCProject.getPackageType project = SharedPackage
+                && hasExtendedMainWithStandard project
+
+            if isError then Error ExtendedRangeMainArrangement else Ok()
     ]
 
 /// Validates the project for missing files and other errors.

@@ -58,6 +58,14 @@ module GraphItem =
 
         make name canonical [ Tag.Application; Tag.MusicgameSong; if platform = Mac then Tag.MacOS ] rp lp
 
+    /// Creates a graph item for a chart that is hidden from a game without the RS Extended Range mod.
+    let hiddenChart name =
+        let canonical = $"/songs/bin/%s{getPathPart PC Path.SNG}"
+        let rp = $"%s{canonical}/%s{name}.tpx"
+        let lp = Some $"/songs/bin/%s{name}.tpx"
+
+        make name canonical [ Tag.Application; Tag.PhysxTerrain ] rp lp
+
     /// Creates a graph item for a DDS image.
     let dds name canonical = llid name canonical "dds" [ Tag.DDS; Tag.Image ]
 

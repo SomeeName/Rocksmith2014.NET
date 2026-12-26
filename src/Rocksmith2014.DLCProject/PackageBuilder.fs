@@ -55,8 +55,8 @@ let private getResource (provider: EmbeddedFileProvider) (name: string) =
 
 let private toDisposableList items = new DisposableList<_>(items)
 
-let private getPackageEnding isExtendedRange platform =
-    let extendedRangeSuffix = if isExtendedRange then ExtendedRangeSuffix else ""
+let private getPackageEnding packageType platform =
+    let extendedRangeSuffix = if packageType = ExtendedRangePackage then ExtendedRangeSuffix else ""
     $"%s{extendedRangeSuffix}%s{getPathPart platform Path.PackageSuffix}.psarc"
 
 let private build (buildData: BuildData) (progress: unit -> unit) (targetPath: TargetPathType) (project: DLCProject) (platform: Platform) = async {
@@ -65,11 +65,13 @@ let private build (buildData: BuildData) (progress: unit -> unit) (targetPath: T
     let entry name data = { Name = name; Data = data }
     let key = project.DLCKey.ToLowerInvariant()
     let sngMap = buildData.SNGs |> readOnlyDict
-    let isExtendedRange = DLCProject.hasExtendedRange project
+    let packageType = DLCProject.getPackageType project
+    let isHidden = DLCProject.isHidden project
 
     let getManifestName arr =
         let name = partition arr |> snd
-        $"manifests/songs_dlc_%s{key}/%s{key}_%s{name}.json"
+        let folder = if isHidden arr then "rsxr" else "manifests"
+        $"%s{folder}/songs_dlc_%s{key}/%s{key}_%s{name}.json"
 
     use! manifestEntries =
         let attributes arr conv =
@@ -97,15 +99,24 @@ let private build (buildData: BuildData) (progress: unit -> unit) (targetPath: T
             let header = createAttributesHeader project >> Some
             let data = MemoryStreamPool.Default.GetStream()
 
-            do! project.Arrangements
-                |> List.choose (function
+            let createHeaders =
+                List.choose (function
                     | Instrumental i as arr ->
                         FromInstrumental(i, sngMap[arr]) |> header
                     | Vocals v ->
                         FromVocals v |> header
                     | Showlights _ ->
                         None)
-                |> Manifest.createHeader
+
+            let hidden, visible = List.partition isHidden project.Arrangements
+
+            let manifest =
+                if hidden.IsEmpty then
+                    Manifest.createHeader (createHeaders visible)
+                else
+                    Manifest.createSharedHeader (createHeaders visible) (createHeaders hidden)
+
+            do! manifest
                 |> Manifest.toJsonStream data
                 |> Async.AwaitTask
             return entry $"manifests/songs_dlc_%s{key}/songs_dlc_%s{key}.hsan" data
@@ -117,10 +128,12 @@ let private build (buildData: BuildData) (progress: unit -> unit) (targetPath: T
             async {
                 let data = MemoryStreamPool.Default.GetStream()
 
-                match arr with
-                | Instrumental { ExtendedStringCount = Some stringCount } ->
+                match arr, packageType with
+                | Instrumental { ExtendedStringCount = Some stringCount }, ExtendedRangePackage ->
                     do! ExtendedSNG.savePackedUnencrypted data (ExtendedTuning.getInstrument stringCount) sng
-                | _ when isExtendedRange ->
+                | Instrumental { ExtendedStringCount = Some stringCount }, _ ->
+                    do! ExtendedSNG.savePacked data platform (ExtendedTuning.getInstrument stringCount) sng
+                | _, ExtendedRangePackage ->
                     do! SNG.savePackedUnencrypted data sng
                 | _ ->
                     do! SNG.savePacked data platform sng
@@ -128,7 +141,8 @@ let private build (buildData: BuildData) (progress: unit -> unit) (targetPath: T
                 let name =
                     let part = partition arr |> snd
                     let path = getPathPart platform Path.SNG
-                    $"songs/bin/%s{path}/%s{key}_%s{part}.sng"
+                    let extension = if isHidden arr then "tpx" else "sng"
+                    $"songs/bin/%s{path}/%s{key}_%s{part}.%s{extension}"
 
                 return entry name data
             })
@@ -232,7 +246,7 @@ let private build (buildData: BuildData) (progress: unit -> unit) (targetPath: T
     let path =
         match targetPath with
         | WithoutPlatformOrExtension path ->
-            $"%s{path}%s{getPackageEnding isExtendedRange platform}"
+            $"%s{path}%s{getPackageEnding packageType platform}"
         | WithPlatformAndExtension path ->
             path
 
@@ -250,7 +264,7 @@ let private build (buildData: BuildData) (progress: unit -> unit) (targetPath: T
         yield toolkitEntry
         yield appIdEntry ]
 
-    if isExtendedRange then
+    if packageType = ExtendedRangePackage then
         do! PSARC.CreateExtendedRange(path, entries) |> Async.AwaitTask
     else
         do! PSARC.Create(path, true, entries) |> Async.AwaitTask
@@ -390,12 +404,18 @@ let private createProgressReporter maximum =
 /// Returns the paths to the created packages and the tone keys for each arrangement.
 let buildPackages (targetPath: TargetPathType) (config: BuildConfig) (project: DLCProject) : Async<string array * Map<ArrangementId, string list>> =
     async {
+        let packageType = DLCProject.getPackageType project
+        let extendedRangeEnding = getPackageEnding ExtendedRangePackage PC
+
         match targetPath with
         | WithPlatformAndExtension _ when config.Platforms.Length > 1 ->
             failwith "Build config is for multiple platforms, but path given specifies platform!"
         | WithPlatformAndExtension path when
-            DLCProject.hasExtendedRange project && not (String.endsWith (getPackageEnding true PC) path) ->
-            failwith $"The name of a package with extended range arrangements has to end with %s{getPackageEnding true PC}. Save the project and build a release package instead."
+            packageType = ExtendedRangePackage && not (String.endsWith extendedRangeEnding path) ->
+            failwith $"The name of a package that needs the RS Extended Range mod has to end with %s{extendedRangeEnding}. Save the project and build a release package instead."
+        | WithPlatformAndExtension path when
+            packageType = SharedPackage && String.endsWith extendedRangeEnding path ->
+            failwith $"The name of a package that also works without the RS Extended Range mod can't end with %s{extendedRangeEnding}."
         | _ ->
             ()
 
