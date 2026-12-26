@@ -316,7 +316,7 @@ type PSARC internal (source: Stream, header: Header, toc: ResizeArray<Entry>, bl
         backgroundTask {
             let options = { Mode = InMemory; EncryptTOC = false }
             use file = Utils.createFileStreamForPSARC path
-            use psarc = new PSARC(file, Header(Magic = "PSXR"), ResizeArray(), Array.empty)
+            use psarc = new PSARC(file, Header(Magic = Header.ExtendedRangeMagic), ResizeArray(), Array.empty)
             do! psarc.Edit(options, fun _ -> content)
         }
 

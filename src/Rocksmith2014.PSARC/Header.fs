@@ -6,6 +6,9 @@ open System
 
 [<Sealed>]
 type internal Header() =
+    /// The file identifier for packages of the RS Extended Range mod.
+    static member ExtendedRangeMagic = "PSXR"
+
     /// The length of a PSARC header in bytes (32).
     static member Length = 32
 
@@ -58,7 +61,9 @@ type internal Header() =
         let versionMin = reader.ReadUInt16()
         let compressionMethod = Encoding.ASCII.GetString(reader.ReadBytes(4))
 
-        if magic <> "PSAR" then
+        if magic = Header.ExtendedRangeMagic then
+            raise <| NotSupportedException("Packages for the RS Extended Range mod can't be opened yet.")
+        elif magic <> "PSAR" then
             failwith "PSARC header magic check failed."
         elif compressionMethod <> "zlib" then
             raise <| NotSupportedException($"Unsupported PSARC compression method: %s{compressionMethod}.")

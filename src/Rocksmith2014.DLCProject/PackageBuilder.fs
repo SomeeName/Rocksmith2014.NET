@@ -395,12 +395,12 @@ let buildPackages (targetPath: TargetPathType) (config: BuildConfig) (project: D
             failwith "Build config is for multiple platforms, but path given specifies platform!"
         | WithPlatformAndExtension path when
             DLCProject.hasExtendedRange project && not (String.endsWith (getPackageEnding true PC) path) ->
-            failwith $"The name of a package with extended range arrangements has to end with %s{getPackageEnding true PC}."
+            failwith $"The name of a package with extended range arrangements has to end with %s{getPackageEnding true PC}. Save the project and build a release package instead."
         | _ ->
             ()
 
         if DLCProject.hasExtendedRange project && List.contains Mac config.Platforms then
-            failwith "Songs with extended range arrangements can only be built for PC."
+            failwith "Songs with extended range arrangements can only be built for PC. Select PC as a release platform in the settings."
 
         let! audioConversionTask =
             config.AudioConversionTask
