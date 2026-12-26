@@ -13,12 +13,18 @@ let private HighestPlayableFret = 22
 [<Literal>]
 let private MaxBendStep = 3m
 
+/// DotCharter also exports bends of up to six semitones.
+[<Literal>]
+let private MaxDotCharterBendStep = 6m
+
 let isChord (sound: XElement) =
     sound.Name.LocalName = "soundChord" || isSet "chord" sound
 
 let getChordNotes (chord: XElement) = List.ofSeq (chord.Elements("chordNote"))
 
 let private readBendValues beats note =
+    let maxStep = if isFromDotCharter note then MaxDotCharterBendStep else MaxBendStep
+
     match tryAttribute "bendValues" note with
     | None | Some "" ->
         Array.empty
@@ -27,7 +33,7 @@ let private readBendValues beats note =
         |> Array.map (fun value ->
             match value.Split('=') with
             | [| position; step |] ->
-                int (parsePosition beats position), min MaxBendStep (parseDecimal "bendValues" step)
+                int (parsePosition beats position), min maxStep (parseDecimal "bendValues" step)
             | _ ->
                 fail $"The project file has an invalid bend: \"%s{value}\".")
 
@@ -41,6 +47,7 @@ let private readNoteMask fret note =
         if isSet "ignore" note || fret > HighestPlayableFret then NoteMask.Ignore
         if has "mute" "FULL" then NoteMask.FretHandMute
         if has "mute" "PALM" then NoteMask.PalmMute
+        if has "pickDirection" "UP" then NoteMask.PickDirection
         if has "hopo" "HAMMER_ON" then NoteMask.HammerOn
         if has "hopo" "PULL_OFF" then NoteMask.PullOff
         if has "harmonic" "NORMAL" then NoteMask.Harmonic
@@ -59,8 +66,12 @@ let private readNote beats time fret (element: XElement) =
             Mask = readNoteMask fret element
         )
 
-    if isSet "vibrato" element then note.Vibrato <- 1uy
+    if isSet "vibrato" element then
+        note.Vibrato <- tryIntAttribute "vibratoStrength" element |> Option.defaultValue 1 |> byte
+
     if tryAttribute "hopo" element = Some "TAP" then note.Tap <- 1y
+
+    tryIntAttribute "leftHand" element |> Option.iter (fun finger -> note.LeftHand <- sbyte finger)
 
     match tryIntAttribute "slideTo" element with
     | Some slideTo when isSet "unpitchedSlide" element -> note.SlideUnpitchTo <- sbyte slideTo
@@ -72,7 +83,8 @@ let private readNote beats time fret (element: XElement) =
     // A bend that never leaves zero is not a bend
     if bendValues |> Array.exists (fun (_, step) -> step <> 0m) then
         let highestStep = bendValues |> Array.map snd |> Array.max
-        note.MaxBend <- highestStep |> truncate |> max 1m |> float32
+        let maxBend = if isFromDotCharter element then highestStep else highestStep |> truncate |> max 1m
+        note.MaxBend <- float32 maxBend
         note.BendValues <- bendValues |> Array.map (fun (time, step) -> BendValue(time, float32 step)) |> ResizeArray
 
     note
@@ -152,7 +164,7 @@ type LevelReader(beats: Beat array, templates: ChordTemplate array, handShapes: 
             | None -> fail $"The project file has a chord with the unknown chord template %i{templateId}."
 
         let showNotes = shouldShowNotes time templateId element chordNotes
-        let hasMute mute = not showNotes && not chordNotes.IsEmpty && allHaveMute mute chordNotes
+        let hasMute mute = (not showNotes || isFromDotCharter element) && not chordNotes.IsEmpty && allHaveMute mute chordNotes
 
         if not (allHaveMute "FULL" chordNotes) then
             previousChord <- Some { Time = time; TemplateId = templateId }
