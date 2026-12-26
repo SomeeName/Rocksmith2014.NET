@@ -203,6 +203,22 @@ let tests =
                 [ 1y, 3y; 2y, 2y; 3y, 0y ]
                 "Notes are correct"
 
+        testCase "Chord after a linked note is converted into notes" <| fun _ ->
+            for chordPosition, hasAccent in [ "6 1/4", false; "6 1/2", true ] do
+                let project =
+                    loadEdited
+                        "guitar6"
+                        "<soundNote p=\"6 0/1\" ep=\"6 0/1\""
+                        $"<soundNote p=\"6 0/1\" ep=\"{chordPosition}\" linkNext=\"T\""
+
+                let level = project.Instrumentals[0].Levels[1]
+                let linkedNote = level.Notes.Find(fun note -> note.String = 0y && note.IsLinkNext)
+                let chordTime = linkedNote.Time + linkedNote.Sustain
+                let notes = level.Notes.FindAll(fun note -> note.Time = chordTime)
+
+                Expect.isFalse (level.Chords.Exists(fun chord -> chord.Time = chordTime)) "There is no chord"
+                Expect.sequenceEqual (notes |> Seq.map _.IsAccent) [ hasAccent; hasAccent ] "Both notes are correct"
+
         testCase "Chord templates are read" <| fun _ ->
             let templates = loadGuitar().ChordTemplates
 

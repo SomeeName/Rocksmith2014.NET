@@ -198,9 +198,34 @@ type LevelReader(beats: Beat array, templates: ChordTemplate array, handShapes: 
 
         notes, chords
 
+/// Makes the reader add the notes of the chord instead of the chord.
+let splitChord chord =
+    mark "splitIntoNotes" chord
+    remove "forceNoNotes" chord
+    if isSet "accent" chord then getChordNotes chord |> List.iter (mark "accent")
+
+/// The game can't link a note to a chord, so chords after a linked note are split into notes.
+let private splitLinkedChords beats sounds =
+    let linkEnds =
+        sounds
+        |> List.collect (fun sound -> if isChord sound then getChordNotes sound else [ sound ])
+        |> List.filter (isSet "linkNext")
+        |> List.map (fun note -> attribute "string" note, int (endTime beats note))
+        |> set
+
+    for chord in List.filter isChord sounds do
+        let time = int (startTime beats chord)
+
+        if getChordNotes chord |> List.exists (fun note -> linkEnds.Contains(attribute "string" note, time)) then
+            splitChord chord
+
 let readLevel beats templates difficulty (level: XElement) =
     let handShapeElements = listItems "handShapes" level
-    let notes, chords = LevelReader(beats, templates, handShapeElements).ReadSounds(listItems "sounds" level)
+    let sounds = listItems "sounds" level
+
+    splitLinkedChords beats sounds
+
+    let notes, chords = LevelReader(beats, templates, handShapeElements).ReadSounds(sounds)
 
     let anchors =
         listItems "anchors" level
