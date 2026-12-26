@@ -2,13 +2,7 @@ module ProjectTests
 
 open Common
 open Expecto
-open Rocksmith2014.Charter
 open System.Globalization
-
-let private expectError (messagePart: string) load =
-    match (try load () |> ignore; None with CharterProjectException message -> Some message) with
-    | Some message -> Expect.stringContains message messagePart "Message is correct"
-    | None -> failtest "There was no error."
 
 [<Tests>]
 let tests =
@@ -58,7 +52,7 @@ let tests =
             expectError "old version" (fun () -> loadEdited "guitar6" "<chartFormatVersion>3" "<chartFormatVersion>2")
 
         testCase "Other files give an error" <| fun _ ->
-            expectError "not a Charter project" (fun () -> loadEdited "vocals" "project>" "song>")
+            expectError "not a Charter or DotCharter project" (fun () -> loadEdited "vocals" "project>" "song>")
             expectError "not valid XML" (fun () -> loadEdited "vocals" "</project>" "")
 
         testCase "Invalid values give an error" <| fun _ ->

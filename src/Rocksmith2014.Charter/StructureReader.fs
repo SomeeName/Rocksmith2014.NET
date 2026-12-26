@@ -73,7 +73,7 @@ let readSections beats eventPoints =
             Section(name, int (startTime beats point), counts[name])))
     |> ResizeArray
 
-let readEvents beats eventPoints =
+let readEvents beats arrangement eventPoints =
     let events =
         eventPoints
         |> List.collect (fun point ->
@@ -85,10 +85,14 @@ let readEvents beats eventPoints =
             |> Array.map (fun event -> Event(getGameName "event" eventCodes event, int (startTime beats point)))
             |> List.ofArray)
 
+    let isChanged (previous: Beat) (beat: Beat) =
+        previous.BeatsInMeasure <> beat.BeatsInMeasure
+        || (isFromDotCharter arrangement && previous.NoteValue <> beat.NoteValue)
+
     let timeSignatures =
         beats
         |> Array.mapi (fun i beat ->
-            if i = 0 || beats[i - 1].BeatsInMeasure <> beat.BeatsInMeasure then
+            if i = 0 || isChanged beats[i - 1] beat then
                 Some(Event($"TS:%s{beat.BeatsInMeasure}/%s{beat.NoteValue}", int beat.Time))
             else
                 None)
@@ -126,6 +130,14 @@ let private getEndTime (beats: Beat array) (eventPoints: XElement list) =
     | _ ->
         int beats[last].Time
 
+/// Returns the levels that are played in score attack.
+let private getHeroLevels maxDifficulty =
+    // The game can crash when these are different for a phrase with two levels
+    if maxDifficulty = 1uy then
+        HeroLevels(1uy, 1uy, 1uy)
+    else
+        HeroLevels(maxDifficulty / 4uy, maxDifficulty / 2uy, maxDifficulty)
+
 let addPhrases beats (arrangement: XElement) eventPoints (converted: InstrumentalArrangement) =
     let phrases = converted.Phrases
     let iterations = converted.PhraseIterations
@@ -160,3 +172,7 @@ let addPhrases beats (arrangement: XElement) eventPoints (converted: Instrumenta
 
     addIfMissing "COUNT" (getCountTime beats (List.tryHead phrasePoints |> Option.map (startTime beats)))
     addIfMissing "END" (getEndTime beats eventPoints)
+
+    if isFromDotCharter arrangement then
+        for iteration in iterations do
+            iteration.HeroLevels <- getHeroLevels phrases[iteration.PhraseId].MaxDifficulty

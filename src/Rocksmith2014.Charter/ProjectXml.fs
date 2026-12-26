@@ -29,6 +29,8 @@ module internal ProjectXml =
         | Some value -> value
         | None -> fail $"The attribute \"%s{name}\" is missing from an element \"%s{element.Name.LocalName}\" in the project file."
 
+    let hasAttribute name element = Option.isSome (tryAttribute name element)
+
     /// Arrangements use "true", everything else uses "T".
     let isSet name element =
         match tryAttribute name element with
@@ -48,6 +50,12 @@ module internal ProjectXml =
     let tryParseInt64 (value: string) =
         Int64.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture)
 
+    /// A value of null removes the attribute.
+    let setValue (name: string) (value: obj) (element: XElement) =
+        element.SetAttributeValue(name, value)
+
+    let remove name element = setValue name null element
+
     let tryIntAttribute name element =
         tryAttribute name element |> Option.map (parseInt name)
 
@@ -64,6 +72,10 @@ module internal ProjectXml =
         match element.Element(name) with
         | null -> String.Empty
         | child -> child.Value
+
+    /// The programs save the same format, but do some things differently when they export an arrangement.
+    let isFromDotCharter (element: XElement) =
+        not (isNull (element.Document.Root.Element "dcWriterVersion"))
 
     let readBeat (element: XElement) =
         let time = attribute "t" element
@@ -106,3 +118,8 @@ module internal ProjectXml =
 
     let endTime beats element =
         attribute "ep" element |> parsePosition beats
+
+    let sortByTime beats name (parent: XElement) =
+        match parent.Element(name: string) with
+        | null -> ()
+        | list -> list.ReplaceNodes(list.Elements() |> Seq.sortBy (startTime beats) |> Array.ofSeq)

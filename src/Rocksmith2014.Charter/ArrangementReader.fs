@@ -57,7 +57,7 @@ let read beats (arrangement: XElement) =
             MetaData = metadata,
             Ebeats = convertBeats beats,
             Sections = StructureReader.readSections beats eventPoints,
-            Events = StructureReader.readEvents beats eventPoints,
+            Events = StructureReader.readEvents beats arrangement eventPoints,
             ChordTemplates = ResizeArray templates,
             Levels = ResizeArray(listItems "levels" arrangement |> List.mapi (SoundReader.readLevel beats (Array.ofList templates)))
         )

@@ -58,6 +58,20 @@ let read (tuning: ChartTuning) (arrangement: XElement) =
         let start = if note.Name.LocalName = "chordNote" then note.Parent else note
         attribute "ep" note <> attribute "p" start
 
+    // Properties that the user can set in DotCharter
+    let isStored name =
+        match arrangement.Element "dcArrangementProperties" with
+        | null -> false
+        | properties -> tryAttribute name properties = Some "1"
+
+    let hasStoredPath = List.exists isStored [ "pathLead"; "pathRhythm"; "pathBass" ]
+
+    let isPath storedName typeName =
+        if hasStoredPath then isStored storedName else arrangementType = Some typeName
+
+    let isFingerPicked storedName =
+        if isFromDotCharter arrangement then isStored storedName else isBass && not isPicked
+
     ArrangementProperties(
         Represent = (subtype = "MAIN"),
         BonusArrangement = (subtype = "BONUS"),
@@ -80,10 +94,10 @@ let read (tuning: ChartTuning) (arrangement: XElement) =
         Vibrato = has "vibrato",
         SlapPop = has "bassPicking",
         Sustain = List.exists hasSustain allNotes,
-        FingerPicking = (isBass && not isPicked),
-        TwoFingerPicking = (isBass && not isPicked),
+        FingerPicking = isFingerPicked "fingerPicking",
+        TwoFingerPicking = isFingerPicked "twoFingerPicking",
         BassPick = (isBass && isPicked),
-        PathLead = (arrangementType = Some "Lead"),
-        PathRhythm = (arrangementType = Some "Rhythm"),
-        PathBass = (arrangementType = Some "Bass")
+        PathLead = isPath "pathLead" "Lead",
+        PathRhythm = isPath "pathRhythm" "Rhythm",
+        PathBass = isPath "pathBass" "Bass"
     )

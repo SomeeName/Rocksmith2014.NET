@@ -212,6 +212,9 @@ let tests =
             Expect.equal templates[1].Name "CMaj7" "Name is changed to the notation Charter exports"
             Expect.equal templates[1].DisplayName "Cmaj7-arp" "Forced arpeggio is in the display name"
 
+            let project = loadEdited "guitar6" "arpeggio=\"T\" forceRS=\"T\"" "arpeggio=\"T\""
+            Expect.equal project.Instrumentals.Head.ChordTemplates[1].DisplayName "Cmaj7" "Other arpeggios are not"
+
         testCase "Anchors and hand shapes are read" <| fun _ ->
             let arr = loadGuitar ()
             let level = arr.Levels[1]

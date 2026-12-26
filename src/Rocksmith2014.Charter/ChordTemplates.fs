@@ -8,6 +8,10 @@ open Tunings
 
 type StringValue = { String: int; Value: int }
 
+/// Marks chords that get the Nop flag of the game, only used in the display name.
+[<Literal>]
+let NopSuffix = "-nop"
+
 /// Reads a list of values for some of the strings, for example "0=1,1=3".
 let private readStringValues name element =
     match tryAttribute name element with
@@ -43,6 +47,12 @@ let read (tuning: ChartTuning) (element: XElement) =
         result
 
     let name = tryAttribute "chordName" element |> Option.defaultValue ""
-    let displayName = if isSet "forceRS" element then name + "-arp" else name
 
-    ChordTemplate(convertName name, displayName, toArray (readFingers element), toArray (readFrets element))
+    let displayName =
+        if isSet "forceRS" element || (isFromDotCharter element && isSet "arpeggio" element) then name + "-arp"
+        elif isSet "nop" element then name + NopSuffix
+        else name
+
+    let chordName = if isFromDotCharter element then name else convertName name
+
+    ChordTemplate(chordName, displayName, toArray (readFingers element), toArray (readFrets element))

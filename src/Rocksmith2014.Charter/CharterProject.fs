@@ -11,7 +11,7 @@ type CharterVocals =
       Name: string
       Vocals: ResizeArray<Vocal> }
 
-/// The contents of a project file of the chart editor Charter (https://github.com/Lordszynencja/Charter).
+/// The contents of a project file of the chart editor Charter (https://github.com/Lordszynencja/Charter) or DotCharter.
 type CharterProject =
     { /// The name of the audio file in the folder of the project.
       AudioFile: string option
@@ -95,21 +95,34 @@ module CharterProject =
         | "" -> 1
         | version -> parseInt "chartFormatVersion" version
         |> fun version ->
+            let editor = if isFromDotCharter project then "DotCharter" else "Charter"
+
             if version > SupportedVersion then
-                fail $"The project was saved with a newer version of Charter (format version %i{version}) that is not supported yet."
+                fail $"The project was saved with a newer version of %s{editor} (format version %i{version}) that is not supported yet."
             elif version < SupportedVersion then
-                fail $"The project was saved with an old version of Charter (format version %i{version}). Open and save it in the current version first."
+                fail $"The project was saved with an old version of %s{editor} (format version %i{version}). Open and save it in the current version first."
 
     let private readProject (project: XElement) =
         if project.Name.LocalName <> "project" then
-            fail "The file is not a Charter project."
+            fail "The file is not a Charter or DotCharter project."
 
         checkVersion project
 
-        let beats = listItems "beats" project |> List.map readBeat |> Array.ofList
+        let isFromDotCharter = isFromDotCharter project
+
+        // DotCharter rounds the times that Charter cuts
+        let roundingOffset = if isFromDotCharter then 0.5 else 0.0
+
+        let beats =
+            listItems "beats" project
+            |> List.map (readBeat >> fun beat -> { beat with Time = beat.Time + roundingOffset })
+            |> Array.ofList
 
         if beats.Length < 2 then
             fail "The project does not have any beats."
+
+        if isFromDotCharter then
+            DotCharterProject.rewrite beats project
 
         { AudioFile = childValue "musicFileName" project |> Option.ofString
           Instrumentals =
@@ -122,7 +135,7 @@ module CharterProject =
             |> List.filter (fun path -> path.Vocals.Count > 0)
           ShowLights = readShowLights beats project }
 
-    /// Reads a project file and converts its arrangements like Charter does when it exports them.
+    /// Reads a project file and converts its arrangements like the chart editor does when it exports them.
     /// Throws a CharterProjectException if the project can't be read.
     let load (path: string) =
         let document =

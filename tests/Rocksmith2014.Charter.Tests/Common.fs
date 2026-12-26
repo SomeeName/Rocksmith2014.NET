@@ -2,9 +2,11 @@ module Common
 
 open System
 open System.IO
+open Expecto
 open Rocksmith2014.Charter
 
-let private getFixturePath name = Path.Combine(AppContext.BaseDirectory, "fixtures", $"{name}.rscp")
+let private getFixturePath name =
+    Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "fixtures"), $"{name}.*") |> Array.exactlyOne
 
 let loadFixture name = CharterProject.load (getFixturePath name)
 
@@ -22,3 +24,8 @@ let loadEdited name (oldText: string) (newText: string) =
         CharterProject.load path
     finally
         File.Delete path
+
+let expectError (messagePart: string) load =
+    match (try load () |> ignore; None with CharterProjectException message -> Some message) with
+    | Some message -> Expect.stringContains message messagePart "Message is correct"
+    | None -> failtest "There was no error."
