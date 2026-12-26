@@ -483,7 +483,7 @@ let handleFilesDrop config paths =
 
     // The audio of a Charter project is only used if no audio file is set yet, so a dropped audio file has to be set first
     let audioFiles, other =
-        other |> Array.partition (function HasExtension (".wav" | ".ogg" | ".wem") -> true | _ -> false)
+        other |> Array.partition (function HasExtension (".wav" | ".ogg" | ".wem" | ".flac") -> true | _ -> false)
 
     let otherCommands =
         other

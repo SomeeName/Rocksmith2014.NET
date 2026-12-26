@@ -328,13 +328,14 @@ let tests =
                 "Messages are correct"
 
         testCase "Dropped audio file is set before the project is added" <| fun _ ->
-            let messages =
-                StateUtils.handleFilesDrop initialState.Config [ "project.rscp"; "audio.wav" ]
-                |> Cmd.batch
-                |> getMessages
+            for audioFile in [ "audio.wav"; "audio.flac" ] do
+                let messages =
+                    StateUtils.handleFilesDrop initialState.Config [ "project.rscp"; audioFile ]
+                    |> Cmd.batch
+                    |> getMessages
 
-            Expect.equal
-                messages
-                [ SetAudioFile "audio.wav"; AddArrangements [| "project.rscp" |] ]
-                "The audio file of the project does not replace it"
+                Expect.equal
+                    messages
+                    [ SetAudioFile audioFile; AddArrangements [| "project.rscp" |] ]
+                    "The audio file of the project does not replace it"
     ]
