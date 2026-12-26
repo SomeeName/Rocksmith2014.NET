@@ -9,11 +9,16 @@ open System
 open System.IO
 open System.Text
 
+/// The created files are kept in their own folder next to the project.
+let folderName = "DLC Builder"
+
 type ImportedProject =
     { ArrangementFiles: string array
       AudioFile: string option
       ArtistName: SortableString option
       AlbumArtFile: string option
+      /// The font for the Japanese vocals.
+      FontFile: string option
       Tones: Tone list
       /// Keys and errors of the tones that can't be used.
       ToneErrors: (string * string) list
@@ -79,7 +84,7 @@ let private getVocalsName index isJapanese (vocals: CharterVocals) =
     | "" -> $"%s{prefix}_%i{index + 1}"
     | name -> $"%s{prefix}_%i{index + 1}_%s{name}"
 
-/// Writes the arrangements of the project as XML files into the folder of the project.
+/// Writes the arrangements of the project as XML files into a folder next to the project.
 let import (projectPath: string) =
     let project = CharterProject.load projectPath
     let directory = Path.GetDirectoryName projectPath
@@ -94,7 +99,8 @@ let import (projectPath: string) =
     let audioLength = Option.bind tryGetAudioLength audioFile
 
     let write name save =
-        let path = getUnusedPath directory name
+        let targetDirectory = Directory.CreateDirectory(Path.Combine(directory, folderName)).FullName
+        let path = getUnusedPath targetDirectory name
         save path
         path
 
@@ -127,6 +133,8 @@ let import (projectPath: string) =
       AudioFile = audioFile
       ArtistName = artistName
       AlbumArtFile = tryGetFile project.SongInformation.CoverArtFile
+      // The font can't be used without the file with its glyphs
+      FontFile = tryGetFile (Some "lyrics.glyphs.xml") |> Option.bind (fun _ -> tryGetFile (Some "lyrics.dds"))
       Tones = tones |> List.choose (function Ok tone -> Some tone | Error _ -> None)
       ToneErrors = tones |> List.choose (function Error error -> Some error | Ok _ -> None)
       SongInformation = project.SongInformation }

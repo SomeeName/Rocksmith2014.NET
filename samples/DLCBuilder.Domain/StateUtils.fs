@@ -389,6 +389,20 @@ let private addImportedTones (imported: CharterImport.ImportedProject list) (sta
     |> List.filter (fun tone -> not (existingKeys.Contains tone.Key))
     |> addTones false state
 
+let private addImportedFonts (imported: CharterImport.ImportedProject list) (project: DLCProject) =
+    let setFont = function
+        | Vocals ({ Japanese = true; CustomFont = None } as vocals) ->
+            let font =
+                imported
+                |> List.tryFind (fun project -> project.ArrangementFiles |> Array.contains vocals.XmlPath)
+                |> Option.bind (fun project -> project.FontFile)
+
+            Vocals { vocals with CustomFont = font }
+        | arr ->
+            arr
+
+    { project with Arrangements = List.map setFont project.Arrangements }
+
 let private addImportedAudio (imported: CharterImport.ImportedProject list) (state: State) =
     let audioFiles =
         imported
@@ -459,7 +473,7 @@ let addArrangementsAndCharterProjects fileNames (state: State) =
             showModal newState (ErrorMessage(String.concat "\n\n" errors, None))
 
     let newState =
-        { newState with Project = addSongInformation state.Project imported newState.Project }
+        { newState with Project = newState.Project |> addSongInformation state.Project imported |> addImportedFonts imported }
 
     let newState, audioCmd = addImportedAudio imported newState
 
