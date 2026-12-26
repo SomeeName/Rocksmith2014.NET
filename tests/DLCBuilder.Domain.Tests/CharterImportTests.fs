@@ -301,8 +301,8 @@ let tests =
                 Expect.isEmpty (getMessages cmd) "There is no message")
 
         testCase "Files outside of the project folder are used, but not from the network" <| fun _ ->
-            // This prefix makes a local path look like a network path on Windows
-            for prefix, isUsed in [ "", true; @"\\?\", false ] do
+            // These prefixes make a local path look like a network path on Windows
+            for prefix, isUsed in [ "", true; @"\\?\", false; "//?/", false; @"\??\", false ] do
                 withProject "guitar-and-bass" id (fun directory path ->
                     let audioPath = Path.Combine(directory, "audio.wav")
                     let coverPath = Path.Combine(directory, "cover.png")

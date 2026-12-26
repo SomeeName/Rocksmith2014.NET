@@ -84,7 +84,7 @@ let private getVocalsName index isJapanese (vocals: CharterVocals) =
     | "" -> $"%s{prefix}_%i{index + 1}"
     | name -> $"%s{prefix}_%i{index + 1}_%s{name}"
 
-/// Only looking for a file on another computer already makes Windows log in there, so a project must not decide that.
+/// Windows tries to log in to another computer as soon as we check if a file exists there, so these paths are not used.
 let private isNetworkPath (path: string) =
     let path = path.Replace('/', '\\')
     path.StartsWith(@"\\", StringComparison.Ordinal) || path.StartsWith(@"\??\", StringComparison.Ordinal)
