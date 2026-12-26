@@ -88,11 +88,53 @@ let ddGeneratorTests =
             Expect.hasLength arr.Levels[0].Notes 1 "Note exists in lowest level"
             Expect.equal arr.Levels[0].Notes[0].String 5y "String is correct"
 
-        testCase "Extended range arrangement is refused" <| fun _ ->
-            let arr = arrangement [ Level(0y) ] []
-            arr.MetaData.Tuning.SetExtendedStringCount(7)
+        for stringCount in [ 5; 6; 7; 8 ] do
+            testCase $"Levels are created for chords and notes on all %i{stringCount} strings" <| fun _ ->
+                let strings = [| 0 .. stringCount - 1 |]
+                let createNotes time =
+                    strings |> Seq.map (fun s -> Note(String = sbyte s, Fret = 5y, Time = time, Sustain = 100, IsLinkNext = true))
 
-            Expect.throwsT<System.NotSupportedException>
-                (fun () -> Generator.generateForArrangement config arr |> ignore)
-                "Generating DD was refused"
+                let notes = strings |> Seq.map (fun s -> Note(String = sbyte s, Fret = 5y, Time = 5000 + 100 * s, IsLinkNext = true))
+                let chords =
+                    [ Chord(Time = 6000, ChordNotes = ResizeArray(createNotes 6000), IsLinkNext = true)
+                      // Its chord notes are created from the chord template
+                      Chord(Time = 7000) ]
+                let handShapes = [ HandShape(0s, 6000, 6500); HandShape(0s, 7000, 7500) ]
+                let level =
+                    Level(0y, Notes = ResizeArray(notes), Chords = ResizeArray(chords), HandShapes = ResizeArray(handShapes))
+                let template = ChordTemplate("", "", Array.replicate stringCount 1y, Array.replicate stringCount 5y)
+
+                let arr = arrangement [ level ] [ template ]
+                arr.MetaData.Tuning.SetExtendedStringCount(stringCount)
+
+                let conf = { config with LevelCountGeneration = LevelCountGeneration.Constant 10 }
+                let levels = (Generator.generateForArrangement conf arr).Levels
+
+                let getStrings (notes: Note seq) = notes |> Seq.map (fun n -> int n.String) |> Seq.toArray
+                let getLastChordStrings (level: Level) = getStrings (Seq.last level.Chords).ChordNotes
+
+                Expect.equal (getStrings levels[9].Notes) strings "Highest level has the notes on all strings"
+                Expect.equal (getStrings levels[9].Chords[0].ChordNotes) strings "Highest level has the chord notes on all strings"
+                Expect.equal (getLastChordStrings levels[8]) strings "Chord notes were created for all strings"
+                Expect.hasLength (getLastChordStrings levels[7]) (stringCount - 1) "Lower level has fewer chord notes"
+
+                // Every chord has the same strings as its chord template
+                for level in levels do
+                    for chord in level.Chords do
+                        if chord.HasChordNotes then
+                            let frets = arr.ChordTemplates[int chord.ChordId].Frets
+                            let templateStrings = strings |> Array.filter (fun s -> frets[s] <> -1y)
+                            Expect.equal (getStrings chord.ChordNotes) templateStrings $"Level %i{level.Difficulty}"
+
+        testCase "Lowest level uses the highest string of an eight string guitar for a double stop on the high strings" <| fun _ ->
+            let chord = Chord(Time = 5000)
+            let level = Level(0y, Chords = ResizeArray [ chord ], HandShapes = ResizeArray [ HandShape(0s, 5000, 5800) ])
+            let frets = [| -1y; -1y; -1y; -1y; -1y; -1y; 5y; 5y |]
+            let arr = arrangement [ level ] [ ChordTemplate("", "", Array.replicate 8 -1y, frets) ]
+            arr.MetaData.Tuning.SetExtendedStringCount(8)
+
+            let conf = { config with LevelCountGeneration = LevelCountGeneration.Constant 10 }
+            let arr = Generator.generateForArrangement conf arr
+
+            Expect.equal arr.Levels[0].Notes[0].String 7y "String is correct"
     ]

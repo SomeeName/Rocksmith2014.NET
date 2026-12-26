@@ -22,8 +22,9 @@ let getAllowedChordNotes (diffPercent: float) (maxChordNotesInPhrase: int) =
 /// For double and triple stops on the highest strings, start adding notes from the highest string.
 let shouldStartFromHighestNote (totalNotes: int) (template: ChordTemplate) =
     let fr = template.Frets
-    (totalNotes = 3 && fr[5] > -1y && fr[4] > -1y && fr[3] > -1y)
-    || (totalNotes = 2 && fr[5] > -1y && fr[4] > -1y)
+    let highest = fr.Length - 1
+    (totalNotes = 3 && fr[highest] > -1y && fr[highest - 1] > -1y && fr[highest - 2] > -1y)
+    || (totalNotes = 2 && fr[highest] > -1y && fr[highest - 1] > -1y)
 
 let createTemplateRequest (originalId: int16) (noteCount: int) (totalNotes: int) (template: ChordTemplate) (target: RequestTarget) =
     let startFromHighestNote = shouldStartFromHighestNote totalNotes template
