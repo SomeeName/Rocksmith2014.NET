@@ -85,6 +85,9 @@ let tests =
                     arr.ChordTemplates.Clear()
                     arr.MetaData.Tuning.SetExtendedStringCount(count)
                     arr.MetaData.Tuning.Strings[count - 1] <- 2s
+                    if not isBass then
+                        // Looks like a bass tuning written by Charter
+                        [| -4s; -4s; -4s; -4s; -3s |].CopyTo(arr.MetaData.Tuning.Strings, 0)
                     arr.Save(path)
 
                     let result = Arrangement.fromFile createBaseToneName path

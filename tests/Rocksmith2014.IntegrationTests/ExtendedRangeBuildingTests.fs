@@ -33,6 +33,8 @@ let private createArrangement sourceName targetName (tuning: int16 array) =
     let xml = InstrumentalArrangement.Load(Path.Combine(AppContext.BaseDirectory, "project", sourceName))
     xml.MetaData.Tuning.SetExtendedStringCount(tuning.Length)
     tuning.CopyTo(xml.MetaData.Tuning.Strings, 0)
+    // Use the highest string at least once
+    xml.Levels[xml.Levels.Count - 1].Notes[0].String <- sbyte (tuning.Length - 1)
 
     let path = Path.Combine(buildDir, targetName)
     xml.Save(path)
