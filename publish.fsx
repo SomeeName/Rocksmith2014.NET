@@ -62,12 +62,14 @@ let createConfig (appName: string) (platform: TargetPlatform) (trim: bool) (arg:
 
 let chmod arg file =
     CreateProcess.fromRawCommand "chmod" [ arg; file ]
+    |> CreateProcess.ensureExitCode
     |> Proc.run
     |> ignore
 
 let zip workingDir targetFile dirToZip =
     Shell.cd workingDir
     CreateProcess.fromRawCommand "zip" [ "-r"; targetFile; dirToZip ]
+    |> CreateProcess.ensureExitCode
     |> Proc.run
     |> ignore
 

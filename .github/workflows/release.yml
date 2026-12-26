@@ -34,8 +34,10 @@ jobs:
       if: github.event_name == 'push'
       run: |
         version=${GITHUB_REF_NAME#v}
-        grep -qF "<Version>$version</Version>" "$PROJECT"
-        head -n 1 "$NOTES" | grep -qF "## $version (Released "
+        grep -qF "<Version>$version</Version>" "$PROJECT" ||
+          { echo "::error file=$PROJECT::The version is not $version."; exit 1; }
+        head -n 1 "$NOTES" | grep -F "## $version (Released " | grep -qE '[0-9]{4}-[0-9]{2}-[0-9]{2}' ||
+          { echo "::error file=$NOTES::The first heading needs version $version and a release date."; exit 1; }
     - run: dotnet fsi test.fsx
 
   build:
@@ -94,4 +96,6 @@ jobs:
         # The text between the first and the second version heading, without the byte order mark
         sed '1s/^\xEF\xBB\xBF//' "$NOTES" | awk '/^## /{n++; next} n==1' > notes.md
         (cd files && sha256sum -- * > SHA256SUMS.txt)
-        gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --title "DLC Builder $GITHUB_REF_NAME" --notes-file notes.md
+        # Versions like 3.6.0-beta are marked as a prerelease
+        [[ $GITHUB_REF_NAME == *-* ]] && prerelease=true || prerelease=false
+        gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --prerelease=$prerelease --title "DLC Builder $GITHUB_REF_NAME" --notes-file notes.md
