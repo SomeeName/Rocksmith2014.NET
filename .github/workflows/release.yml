@@ -1,0 +1,96 @@
+name: Release
+
+# A version tag builds the files for all systems and puts them into a draft release.
+# The draft has to be checked and published by hand. Files can't be added after that.
+# In a pull request that changes the release files, everything is built, but there is no release.
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+    - .github/workflows/release.yml
+    - publish*.fsx
+    - samples/DLCBuilder/setup.iss
+
+permissions:
+  contents: read
+
+env:
+  PROJECT: samples/DLCBuilder/DLCBuilder.fsproj
+  NOTES: samples/DLCBuilder/RELEASE_NOTES.md
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        dotnet-version: 10.0.x
+    - name: Check that the tag, the project and the release notes have the same version
+      if: github.event_name == 'push'
+      run: |
+        version=${GITHUB_REF_NAME#v}
+        grep -qF "<Version>$version</Version>" "$PROJECT"
+        head -n 1 "$NOTES" | grep -qF "## $version (Released "
+    - run: dotnet fsi test.fsx
+
+  build:
+    needs: test
+    strategy:
+      matrix:
+        include:
+        - system: win
+          runner: windows-latest
+          files: publish/dlcbuilder-win/installer/*.exe
+        - system: mac
+          runner: ubuntu-latest
+          files: publish/*.zip
+        - system: linux
+          runner: ubuntu-latest
+          files: publish/*.zip
+    runs-on: ${{ matrix.runner }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        dotnet-version: 10.0.x
+    - run: dotnet fsi publish_${{ matrix.system }}.fsx
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: release-${{ matrix.system }}
+        path: ${{ matrix.files }}
+        if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        path: files
+        merge-multiple: true
+    - name: Prove that GitHub built the files
+      uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      with:
+        subject-path: files/*
+    - name: Create the draft release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        # The text between the first and the second version heading, without the byte order mark
+        sed '1s/^\xEF\xBB\xBF//' "$NOTES" | awk '/^## /{n++; next} n==1' > notes.md
+        (cd files && sha256sum -- * > SHA256SUMS.txt)
+        gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --title "DLC Builder $GITHUB_REF_NAME" --notes-file notes.md

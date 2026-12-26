@@ -28,11 +28,10 @@ let createAppBundle buildDir =
 
     // Create Info.plist with the program version set
     File.readAsString (macSourceDir </> "Info.plist")
-    |> String.replace "%VERSION%" release.NugetVersion
+    |> String.replace "%VERSION%" version
     |> File.writeString false (contentsDir </> "Info.plist")
 
 cleanPublishDirectory ()
 publishBuilder MacOS
 |> createAppBundle
 createZipArchive MacOS
-|> addFileToRelease

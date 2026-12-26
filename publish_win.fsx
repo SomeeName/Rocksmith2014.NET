@@ -3,7 +3,6 @@
 #load "publish.fsx"
 
 open Publish
-open System.IO
 open Fake.Core
 open Fake.IO
 open Fake.IO.FileSystemOperators
@@ -14,7 +13,7 @@ let createInstaller buildDir =
     let installerDir = buildDir </> "installer"
 
     File.readAsString (dlcBuilderDir </> "setup.iss")
-    |> String.replace "%VERSION%" release.NugetVersion
+    |> String.replace "%VERSION%" version
     |> File.writeString false scriptPath
 
     InnoSetup.build (fun p ->
@@ -24,10 +23,6 @@ let createInstaller buildDir =
             ScriptFile = scriptPath
         })
 
-    Directory.EnumerateFiles(installerDir, "*.exe")
-    |> Seq.head
-
 cleanPublishDirectory ()
 publishBuilder Windows
 |> createInstaller
-|> createGitHubRelease
