@@ -247,7 +247,7 @@
   "InvalidBassArrangementString": "Invalid strings used",
   "InvalidBassArrangementStringHelp": "The arrangment uses strings that will not be displayed correctly for bass arrangements.\n\nBass arrangements with more than 4 strings should be created as guitar arrangments.",
   "NoteOnMissingString": "Note on a string that does not exist",
-  "NoteOnMissingStringHelp": "There is a note or a chord on a string that the arrangement does not have.\n\nMove the note to another string or change the number of strings in the editor.",
+  "NoteOnMissingStringHelp": "There is a note or a chord on a string that the arrangement does not have.\n\nMove the note to another string or change the number of strings in the program you made the arrangement with.",
   "NoteInsideNoguitarSection": "Note inside a noguitar section",
   "NoteInsideNoguitarSectionHelp": "There is a note or a chord inside a section named \"noguitar\".",
   "IncorrectMover1Phrase": "Incorrect phrase mover usage",
