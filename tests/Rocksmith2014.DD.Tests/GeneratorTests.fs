@@ -137,4 +137,48 @@ let ddGeneratorTests =
             let arr = Generator.generateForArrangement conf arr
 
             Expect.equal arr.Levels[0].Notes[0].String 7y "String is correct"
+
+        for stringCount in [ 6; 7; 8 ] do
+            testCase $"Triple stop on the highest of %i{stringCount} strings has the same strings as its chord template" <| fun _ ->
+                let strings = [ stringCount - 3 .. stringCount - 1 ]
+                let notes = strings |> List.map (fun s -> Note(String = sbyte s, Fret = 5y, Time = 5000, Sustain = 800))
+                let chord = Chord(Time = 5000, ChordNotes = ResizeArray notes)
+                let level = Level(0y, Chords = ResizeArray [ chord ], HandShapes = ResizeArray [ HandShape(0s, 5000, 5800) ])
+                let frets = Array.init stringCount (fun s -> if List.contains s strings then 5y else -1y)
+                let arr = arrangement [ level ] [ ChordTemplate("", "", Array.replicate stringCount -1y, frets) ]
+                if stringCount > 6 then arr.MetaData.Tuning.SetExtendedStringCount(stringCount)
+
+                let conf = { config with LevelCountGeneration = LevelCountGeneration.Constant 10 }
+                let arr = Generator.generateForArrangement conf arr
+
+                let doubleStops =
+                    arr.Levels
+                    |> Seq.collect _.Chords
+                    |> Seq.filter (fun c -> c.ChordNotes.Count = 2)
+                    |> Seq.toList
+
+                Expect.isNonEmpty doubleStops "Some levels have two of the three notes"
+                for chord in doubleStops do
+                    let chordStrings = chord.ChordNotes |> Seq.map (fun n -> int n.String) |> Seq.toList
+                    let frets = arr.ChordTemplates[int chord.ChordId].Frets
+                    Expect.equal chordStrings strings.Tail "Chord notes are on the two highest strings"
+                    Expect.equal (strings |> List.filter (fun s -> frets[s] <> -1y)) strings.Tail "Chord template has the same strings"
+
+        testCase "Existing chord template is used when the name and display name are different" <| fun _ ->
+            let createChord id time = Chord(Time = time, ChordId = id)
+            let level =
+                Level(0y,
+                    Chords = ResizeArray [ createChord 0s 5000; createChord 1s 6000 ],
+                    HandShapes = ResizeArray [ HandShape(0s, 5000, 5800); HandShape(1s, 6000, 6800) ])
+            let createTemplate (frets: sbyte array) = ChordTemplate("Em", "Em-arp", Array.replicate 6 -1y, frets)
+            let twoNotes = createTemplate [| 0y; 2y; -1y; -1y; -1y; -1y |]
+            let threeNotes = createTemplate [| 0y; 2y; 2y; -1y; -1y; -1y |]
+            let conf = { config with LevelCountGeneration = LevelCountGeneration.Constant 10 }
+
+            let arr =
+                arrangement [ level ] [ threeNotes; twoNotes ]
+                |> Generator.generateForArrangement conf
+
+            let sameTemplates = arr.ChordTemplates.FindAll(fun t -> t.Frets = twoNotes.Frets)
+            Expect.hasLength sameTemplates 1 "Template was not added again"
     ]

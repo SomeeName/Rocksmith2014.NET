@@ -31,8 +31,8 @@ let private removeNotes (notesToRemove: int) (fromHighest: bool) (template: Chor
 let private getChordId (templates: ResizeArray<ChordTemplate>) (template: ChordTemplate) (newData: NewData) =
     lock globalTemplatesLock (fun () ->
         let existing = templates.FindIndex(fun x ->
-            x.DisplayName = template.Name
-            && x.Name = template.DisplayName
+            x.Name = template.Name
+            && x.DisplayName = template.DisplayName
             && x.Frets = newData.Frets
             && x.Fingers = newData.Fingers)
 

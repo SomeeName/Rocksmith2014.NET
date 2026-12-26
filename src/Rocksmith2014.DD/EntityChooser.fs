@@ -36,6 +36,7 @@ let private pruneTechniques (diffPercent: float) (removedLinkNexts: BitArray) (n
 let private pruneChordNotes
         (diffPercent: float)
         (noteCount: int)
+        (fromHighest: bool)
         (removedLinkNexts: BitArray)
         (pendingLinkNexts: PendingLinkNexts)
         (chord: Chord) =
@@ -45,11 +46,14 @@ let private pruneChordNotes
     if notesToRemove < 0 then
         failwith $"Chord at time %O{float cn[0].Time / 1000.} has less chord notes than its chord template."
 
-    for i = cn.Count - notesToRemove to cn.Count - 1 do
-        if cn[i].IsLinkNext then
-            removedLinkNexts.Set(int cn[i].String, true)
+    // Must remove the same strings that are removed from the chord template
+    let removeIndex = if fromHighest then 0 else noteCount
 
-    cn.RemoveRange(cn.Count - notesToRemove, notesToRemove)
+    for removed in cn.GetRange(removeIndex, notesToRemove) do
+        if removed.IsLinkNext then
+            removedLinkNexts.Set(int removed.String, true)
+
+    cn.RemoveRange(removeIndex, notesToRemove)
 
     for n in cn do
         pruneTechniques diffPercent removedLinkNexts n
@@ -324,7 +328,8 @@ let choose (diffPercent: float)
                         (XmlChord copy, None) :: acc
                     else
                         if copy.HasChordNotes then
-                            pruneChordNotes diffPercent allowedChordNotes removedLinkNexts pendingLinkNexts copy
+                            let fromHighest = shouldStartFromHighestNote noteCount template
+                            pruneChordNotes diffPercent allowedChordNotes fromHighest removedLinkNexts pendingLinkNexts copy
 
                         let templateRequest =
                             ChordTarget copy
