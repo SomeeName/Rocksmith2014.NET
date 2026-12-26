@@ -2,6 +2,7 @@
 
 - The program file is now called DLCBuilderExtended, so that it is not confused with the original DLC Builder. If you pinned the program to the taskbar, you have to pin it again.
 - Fixed missing bits of sound with some .ogg files. The audio could get up to 0.2 seconds ahead of the notes by the end of a song. If you made a song from an .ogg file and the notes are late towards the end, delete its .wem files and build it again.
+- Updated the libraries for the interface, audio, images and the tone collection. This fixes a possible crash and text fields that could forget their undo history.
 
 ## 3.6.0 (Released 2026-12-26)
 
