@@ -355,10 +355,16 @@ let setAudioPath audioPath (project: DLCProject) =
         AudioFile = { project.AudioFile with Path = audioPath }
         AudioPreviewFile = { project.AudioPreviewFile with Path = previewPath } }
 
-/// Adds the song information of an imported project that was not set before the import.
-let private addSongInformation (before: DLCProject) (imported: CharterImport.ImportedProject) (project: DLCProject) =
-    let info = imported.SongInformation
-    let importedKey = info.DLCKey |> Option.map StringValidator.dlcKey |> Option.bind Option.ofString
+/// Adds the song information of imported projects that was not set before the import.
+let private addSongInformation (before: DLCProject) (imported: CharterImport.ImportedProject list) (project: DLCProject) =
+    let pick getValue = imported |> List.tryPick (fun imported -> getValue imported.SongInformation)
+    let importedKey = pick (fun info -> info.DLCKey |> Option.map StringValidator.dlcKey |> Option.bind Option.ofString)
+
+    let importedArtistName =
+        imported
+        |> List.filter (fun imported -> imported.SongInformation.ArtistNameSort.IsSome)
+        |> List.choose (fun imported -> imported.ArtistName)
+        |> List.tryFind (fun name -> name.Value = project.ArtistName.Value)
 
     { project with
         DLCKey =
@@ -366,12 +372,12 @@ let private addSongInformation (before: DLCProject) (imported: CharterImport.Imp
             | Some key when String.IsNullOrWhiteSpace before.DLCKey -> key
             | _ -> project.DLCKey
         ArtistName =
-            match imported.ArtistName with
-            | Some name when before.ArtistName.IsEmpty && name.Value = project.ArtistName.Value -> name
+            match importedArtistName with
+            | Some name when before.ArtistName.IsEmpty -> name
             | _ -> project.ArtistName
-        JapaneseTitle = project.JapaneseTitle |> Option.orElse info.JapaneseTitle
-        JapaneseArtistName = project.JapaneseArtistName |> Option.orElse info.JapaneseArtistName
-        AudioPreviewStartTime = project.AudioPreviewStartTime |> Option.orElse info.PreviewStartTime }
+        JapaneseTitle = project.JapaneseTitle |> Option.orElse (pick (fun info -> info.JapaneseTitle))
+        JapaneseArtistName = project.JapaneseArtistName |> Option.orElse (pick (fun info -> info.JapaneseArtistName))
+        AudioPreviewStartTime = project.AudioPreviewStartTime |> Option.orElse (pick (fun info -> info.PreviewStartTime)) }
 
 /// Adds the tones of imported projects, except when the project already has a tone with the same key.
 let private addImportedTones (imported: CharterImport.ImportedProject list) (state: State) =
@@ -384,9 +390,14 @@ let private addImportedTones (imported: CharterImport.ImportedProject list) (sta
     |> addTones false state
 
 let private addImportedAudio (imported: CharterImport.ImportedProject list) (state: State) =
-    let audio =
+    let audioFiles =
         imported
-        |> List.tryPick (fun project -> project.AudioFile |> Option.map (fun path -> path, project.SongInformation))
+        |> List.choose (fun project -> project.AudioFile |> Option.map (fun path -> path, project.SongInformation))
+
+    let audio =
+        audioFiles
+        |> List.tryFind (fun (_, info) -> info.AudioVolume.IsSome)
+        |> Option.orElse (List.tryHead audioFiles)
 
     match audio with
     | Some (path, info) when String.IsNullOrEmpty state.Project.AudioFile.Path ->
@@ -448,9 +459,7 @@ let addArrangementsAndCharterProjects fileNames (state: State) =
             showModal newState (ErrorMessage(String.concat "\n\n" errors, None))
 
     let newState =
-        match imported with
-        | first :: _ -> { newState with Project = addSongInformation state.Project first newState.Project }
-        | [] -> newState
+        { newState with Project = addSongInformation state.Project imported newState.Project }
 
     let newState, audioCmd = addImportedAudio imported newState
 
