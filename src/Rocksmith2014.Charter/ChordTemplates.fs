@@ -49,10 +49,10 @@ let read (tuning: ChartTuning) (element: XElement) =
     let name = tryAttribute "chordName" element |> Option.defaultValue ""
 
     let displayName =
-        if isSet "forceRS" element || (isFromDotCharter element && isSet "arpeggio" element) then name + "-arp"
+        if isSet "forceRS" element || (isDcproj element && isSet "arpeggio" element) then name + "-arp"
         elif isSet "nop" element then name + NopSuffix
         else name
 
-    let chordName = if isFromDotCharter element then name else convertName name
+    let chordName = if isDcproj element then name else convertName name
 
     ChordTemplate(chordName, displayName, toArray (readFingers element), toArray (readFrets element))

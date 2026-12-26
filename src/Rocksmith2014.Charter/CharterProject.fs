@@ -11,7 +11,7 @@ type CharterVocals =
       Name: string
       Vocals: ResizeArray<Vocal> }
 
-/// The contents of a project file of the chart editor Charter (https://github.com/Lordszynencja/Charter) or DotCharter.
+/// The contents of a project file of a chart editor: .rscp from Charter (https://github.com/Lordszynencja/Charter) or .dcproj.
 type CharterProject =
     { /// The name of the audio file in the folder of the project.
       AudioFile: string option
@@ -96,23 +96,21 @@ module CharterProject =
         | "" -> 1
         | version -> parseInt "chartFormatVersion" version
         |> fun version ->
-            let editor = if isFromDotCharter project then "DotCharter" else "Charter"
-
             if version > SupportedVersion then
-                fail $"The project was saved with a newer version of %s{editor} (format version %i{version}) that is not supported yet."
+                fail $"The project was saved with a newer version of the chart editor (format version %i{version}) that is not supported yet."
             elif version < SupportedVersion then
-                fail $"The project was saved with an old version of %s{editor} (format version %i{version}). Open and save it in the current version first."
+                fail $"The project was saved with an old version of the chart editor (format version %i{version}). Open and save it in the current version first."
 
     let private readProject (project: XElement) =
         if project.Name.LocalName <> "project" then
-            fail "The file is not a Charter or DotCharter project."
+            fail "The file is not a .rscp or .dcproj project."
 
         checkVersion project
 
-        let isFromDotCharter = isFromDotCharter project
+        let isDcproj = isDcproj project
 
-        // DotCharter rounds the times that Charter cuts
-        let roundingOffset = if isFromDotCharter then 0.5 else 0.0
+        // Times are rounded in .dcproj projects and cut in Charter
+        let roundingOffset = if isDcproj then 0.5 else 0.0
 
         let beats =
             listItems "beats" project
@@ -122,8 +120,8 @@ module CharterProject =
         if beats.Length < 2 then
             fail "The project does not have any beats."
 
-        if isFromDotCharter then
-            DotCharterProject.rewrite beats project
+        if isDcproj then
+            DcprojProject.rewrite beats project
 
         { AudioFile = childValue "musicFileName" project |> Option.ofString
           SongInformation = SongInformationReader.read project

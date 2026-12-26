@@ -1,4 +1,4 @@
-/// Converts project files of the chart editors Charter and DotCharter into arrangement XML files.
+/// Converts project files of chart editors (.rscp and .dcproj) into arrangement XML files.
 module DLCBuilder.CharterImport
 
 open Rocksmith2014.Charter

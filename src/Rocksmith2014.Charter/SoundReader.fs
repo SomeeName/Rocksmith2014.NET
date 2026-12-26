@@ -13,9 +13,9 @@ let private HighestPlayableFret = 22
 [<Literal>]
 let private MaxBendStep = 3m
 
-/// DotCharter also exports bends of up to six semitones.
+/// Projects with the extension .dcproj can have bends of up to six semitones.
 [<Literal>]
-let private MaxDotCharterBendStep = 6m
+let private MaxDcprojBendStep = 6m
 
 let isChord (sound: XElement) =
     sound.Name.LocalName = "soundChord" || isSet "chord" sound
@@ -23,7 +23,7 @@ let isChord (sound: XElement) =
 let getChordNotes (chord: XElement) = List.ofSeq (chord.Elements("chordNote"))
 
 let private readBendValues beats note =
-    let maxStep = if isFromDotCharter note then MaxDotCharterBendStep else MaxBendStep
+    let maxStep = if isDcproj note then MaxDcprojBendStep else MaxBendStep
 
     match tryAttribute "bendValues" note with
     | None | Some "" ->
@@ -83,7 +83,7 @@ let private readNote beats time fret (element: XElement) =
     // A bend that never leaves zero is not a bend
     if bendValues |> Array.exists (fun (_, step) -> step <> 0m) then
         let highestStep = bendValues |> Array.map snd |> Array.max
-        let maxBend = if isFromDotCharter element then highestStep else highestStep |> truncate |> max 1m
+        let maxBend = if isDcproj element then highestStep else highestStep |> truncate |> max 1m
         note.MaxBend <- float32 maxBend
         note.BendValues <- bendValues |> Array.map (fun (time, step) -> BendValue(time, float32 step)) |> ResizeArray
 
@@ -164,7 +164,7 @@ type LevelReader(beats: Beat array, templates: ChordTemplate array, handShapes: 
             | None -> fail $"The project file has a chord with the unknown chord template %i{templateId}."
 
         let showNotes = shouldShowNotes time templateId element chordNotes
-        let hasMute mute = (not showNotes || isFromDotCharter element) && not chordNotes.IsEmpty && allHaveMute mute chordNotes
+        let hasMute mute = (not showNotes || isDcproj element) && not chordNotes.IsEmpty && allHaveMute mute chordNotes
 
         if not (allHaveMute "FULL" chordNotes) then
             previousChord <- Some { Time = time; TemplateId = templateId }

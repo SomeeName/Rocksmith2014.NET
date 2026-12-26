@@ -170,7 +170,7 @@
   "WavOggFlacFiles": "Äänitiedostot",
   "WemFiles": "Wwise äänitiedostot",
   "XMLFiles": "Rocksmith sovitukset",
-  "ArrangementFiles": "Rocksmith sovitukset sekä Charter- ja DotCharter-projektit",
+  "ArrangementFiles": "Rocksmith sovitukset sekä .rscp- ja .dcproj-projektit",
   "ImageFiles": "Kuvatiedostot",
   "DDSFiles": "DDS tekstuurit",
   "ProfileFiles": "_PRFLDB tiedostot",

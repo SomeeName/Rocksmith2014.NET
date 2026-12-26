@@ -15,7 +15,7 @@
     <Compile Include="InstrumentalTests.fs" />
     <Compile Include="TuningTests.fs" />
     <Compile Include="ProjectTests.fs" />
-    <Compile Include="DotCharterTests.fs" />
+    <Compile Include="DcprojTests.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

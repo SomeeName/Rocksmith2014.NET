@@ -1,6 +1,6 @@
-/// Projects of the chart editor DotCharter (.dcproj) have the format of Charter with additions.
+/// Projects with the extension .dcproj have the format of Charter with additions.
 /// This rewrites the additions, so that the project can be read in the same way as one from Charter.
-module internal Rocksmith2014.Charter.DotCharterProject
+module internal Rocksmith2014.Charter.DcprojProject
 
 open System
 open System.Xml.Linq
@@ -57,7 +57,7 @@ let private getFinalBeat (beats: Beat array) arrangement =
         let lastEnd = List.max ends
         beats |> Array.tryFindIndex (fun beat -> beat.Time > lastEnd) |> Option.defaultValue (beats.Length - 1)
 
-/// DotCharter adds the start and end phrases and the last section when it exports an arrangement.
+/// The start and end phrases and the last section can be missing in the project.
 let private addStartAndEnd beats arrangement =
     let points = listItems "eventPoints" arrangement
     let finalBeat = getFinalBeat beats arrangement
@@ -136,11 +136,11 @@ let private rewriteTuning arrangement =
 let private rewriteLevel beats templates level =
     [ "sounds"; "handShapes"; "anchors" ] |> List.iter (fun name -> sortByTime beats name level)
 
-    // Hand shapes without a chord are only used inside DotCharter
+    // Hand shapes without a chord are only used inside the chart editor
     for handShape in listItems "handShapes" level do
         if not (hasAttribute "templateId" handShape) then handShape.Remove()
 
-    DotCharterSounds.rewrite beats templates (listItems "handShapes" level) (listItems "sounds" level)
+    DcprojSounds.rewrite beats templates (listItems "handShapes" level) (listItems "sounds" level)
 
 let private rewriteChordName template =
     let name = tryAttribute "chordName" template |> Option.defaultValue ""
@@ -255,7 +255,7 @@ let private checkCanBeExported (project: XElement) =
     let isSourceSet (element: XElement) = not (String.IsNullOrWhiteSpace element.Value)
 
     if Seq.exists isSourceSet (Seq.append (project.Elements "dcProvenance") (project.Descendants "dcArrangementProvenance")) then
-        fail "The chart in this project was made for playing in DotCharter only and can't be used for a DLC."
+        fail "The chart in this project was made for playing in the chart editor only and can't be used for a DLC."
 
 /// Changes the project into the form that Charter would save.
 let rewrite beats (project: XElement) =

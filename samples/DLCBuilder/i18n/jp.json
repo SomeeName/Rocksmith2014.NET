@@ -170,7 +170,7 @@
   "WavOggFlacFiles": "オーディオファイル",
   "WemFiles": "Wwiseオーディオファイル",
   "XMLFiles": "ロックスミスアレンジ",
-  "ArrangementFiles": "ロックスミスアレンジとCharter・DotCharterプロジェクト",
+  "ArrangementFiles": "ロックスミスアレンジと.rscp・.dcprojプロジェクト",
   "ImageFiles": "イメージ",
   "DDSFiles": "DDSテクスチャ",
   "ProfileFiles": "_PRFLDBファイル",
