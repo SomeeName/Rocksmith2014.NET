@@ -444,6 +444,7 @@
   "AboutMenuItem": "关于 DLC Builder Extended (_A)",
   "ProgramVersion": "版本：{0}",
   "GitHubPage": "GitHub 页面",
+  "AboutOriginal": "基于 iminashi 开发的 DLC Builder。",
   "AboutDisclaimer": "本软件为开源软件，与 Ubisoft® 或 Rocksmith™ 团队无关。",
   "NoTonesInProfile": "个人配置文件中没有自定义音色。",
   "NewVersionAvailable": "有新版本可用",

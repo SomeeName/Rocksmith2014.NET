@@ -22,8 +22,12 @@ let private tryGetLatestRelease () =
         try
             let github = GitHubClient(ProductHeaderValue("rs2014-dlc-builder"))
             let! release = github.Repository.Release.GetLatest(AppVersion.repositoryOwner, AppVersion.repositoryName)
-            return Ok release
-        with e ->
+            return Ok(Some release)
+        with
+        | :? NotFoundException ->
+            // Nothing has been released yet
+            return Ok None
+        | e ->
             return Error $"Getting latest release failed with: %s{e.Message}"
     }
 
@@ -69,7 +73,7 @@ let private getAvailableUpdateInformation (release: Release) =
 let checkForUpdates () =
     backgroundTask {
         let! release = tryGetLatestRelease ()
-        return release |> Result.map getAvailableUpdateInformation
+        return release |> Result.map (Option.bind getAvailableUpdateInformation)
     }
 
 /// Starts the installer process from the given path.

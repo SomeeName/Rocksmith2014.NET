@@ -43,6 +43,11 @@ let view dispatch =
                     TextBlock.margin 4.
                 ]
 
+                // Original program
+                locText "AboutOriginal" [
+                    TextBlock.margin (4., 8., 4., 0.)
+                ]
+
                 // Disclaimer
                 locText "AboutDisclaimer" [
                     TextBlock.margin (4., 8.)

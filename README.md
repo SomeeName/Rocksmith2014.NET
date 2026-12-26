@@ -15,7 +15,7 @@ This is a fork of [DLC Builder](https://github.com/iminashi/Rocksmith2014.NET) b
 - [Release notes](samples/DLCBuilder/RELEASE_NOTES.md)
 - [Downloads](https://github.com/SomeeName/dlc-builder-extended/releases)
 
-You can install it next to the original DLC Builder. Both use the same settings.
+You can install it next to the original DLC Builder. Both use the same settings. Don't save projects with extended range arrangements in the original one, because it doesn't know them.
 
 ## Other Tools
 

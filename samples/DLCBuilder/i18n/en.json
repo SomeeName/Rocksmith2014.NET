@@ -448,6 +448,7 @@
   "AboutMenuItem": "_About DLC Builder Extended",
   "ProgramVersion": "Version: {0}",
   "GitHubPage": "GitHub page",
+  "AboutOriginal": "Based on DLC Builder by iminashi.",
   "AboutDisclaimer": "This is an open source software that is not affiliated with Ubisoft® or the Rocksmith™ team.",
   "NoTonesInProfile": "Profile contains no custom tones.",
   "NewVersionAvailable": "New Version Available",

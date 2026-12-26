@@ -47,6 +47,7 @@ Source: "libSkiaSharp.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Magick.Native-Q8-x64.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "MLModel.zip"; DestDir: "{app}"; Flags: ignoreversion
 Source: "SQLite.Interop.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ReadMe.html"; DestDir: "{app}"; Flags: ignoreversion isreadme
 Source: "Tools\*"; DestDir: "{app}\Tools"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "img\*"; DestDir: "{app}\img"; Flags: ignoreversion recursesubdirs createallsubdirs
