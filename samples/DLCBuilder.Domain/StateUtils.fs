@@ -495,7 +495,7 @@ let handleFilesDrop config paths =
             || String.endsWith "xml" x
                && not (String.endsWith "tone2014.xml" x || String.endsWith "dlc.xml" x))
 
-    // The audio of a project is only used if no audio file is set yet, so a dropped audio file has to be set first
+    // The audio of a chart project is only used if no audio file is set yet, so a dropped audio file has to be set first
     let audioFiles, other =
         other |> Array.partition (function HasExtension (".wav" | ".ogg" | ".wem" | ".flac") -> true | _ -> false)
 
