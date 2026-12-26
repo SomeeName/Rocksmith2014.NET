@@ -202,6 +202,9 @@ type PSARC internal (source: Stream, header: Header, toc: ResizeArray<Entry>, bl
     /// Gets the manifest.
     member _.Manifest = manifest
 
+    /// Returns true if only the RS Extended Range mod can load the package.
+    member _.IsExtendedRange = header.IsExtendedRange
+
     /// Gets the table of contents.
     member _.TOC = toc.AsReadOnly()
 
@@ -258,6 +261,9 @@ type PSARC internal (source: Stream, header: Header, toc: ResizeArray<Entry>, bl
     /// Edits the contents of the PSARC with the given edit function.
     member _.Edit(options: EditOptions, editFunc: NamedEntry list -> NamedEntry list) =
         backgroundTask {
+            // The mod does not load its packages if they are encrypted
+            let encrypt = options.EncryptTOC && not header.IsExtendedRange
+
             // Map the table of contents to entry names and data
             use! namedEntries = createNamedEntries options.Mode
 
@@ -278,11 +284,11 @@ type PSARC internal (source: Stream, header: Header, toc: ResizeArray<Entry>, bl
             let zType = Utils.getZType header
             header.ToCLength <- uint (Header.Length + protoEntries.Length * int header.ToCEntrySize + blockTable.Length * zType)
             header.ToCEntryCount <- uint protoEntries.Length
-            header.ArchiveFlags <- if options.EncryptTOC then 4u else 0u
+            header.ArchiveFlags <- if encrypt then 4u else 0u
             header.Write(writer)
 
             // Update and write TOC entries
-            updateToc protoEntries blockTable zType options.EncryptTOC
+            updateToc protoEntries blockTable zType encrypt
 
             // Write the data to the source stream
             for dataEntry in data do

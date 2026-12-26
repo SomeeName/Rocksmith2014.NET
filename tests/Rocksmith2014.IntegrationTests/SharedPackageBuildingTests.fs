@@ -246,10 +246,4 @@ let tests =
 
             Expect.throws (fun () -> (PlatformConverter.pcToMac psarc).GetAwaiter().GetResult()) "Conversion is refused"
         }
-
-        testTask "Package can't be imported yet" {
-            Expect.throws
-                (fun () -> (PsarcImporter.import ignore packagePath buildDir).GetAwaiter().GetResult() |> ignore)
-                "Import is refused"
-        }
     ]

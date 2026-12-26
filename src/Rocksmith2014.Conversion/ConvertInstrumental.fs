@@ -45,8 +45,9 @@ let private convertArrProps (arrProps: Manifest.ArrangementProperties) =
         PathBass = btb arrProps.pathBass
     )
 
-/// Converts an SNG arrangement into an InstrumentalArrangement.
-let sngToXml (attr: Manifest.Attributes option) (sng: SNG) =
+/// Converts a standard or extended range chart into an InstrumentalArrangement.
+/// The instrument is only given for an extended range chart.
+let chartToXml (instrument: ExtendedSNG.Instrument option) (attr: Manifest.Attributes option) (sng: SNG) =
     let phrases =
         mapToResizeArray SngToXml.convertPhrase sng.Phrases
     let phraseIterations =
@@ -114,7 +115,16 @@ let sngToXml (attr: Manifest.Attributes option) (sng: SNG) =
             TranscriptionTrack = Level()
         )
 
-    Array.Copy(sng.MetaData.Tuning, arr.MetaData.Tuning.Strings, 6)
+    match instrument with
+    | Some instrument ->
+        let tuning = arr.MetaData.Tuning
+        tuning.SetExtendedStringCount(sng.MetaData.Tuning.Length)
+        sng.MetaData.Tuning.CopyTo(tuning.Strings, 0)
+        // The XML file can't be read if the string count does not fit the path
+        arr.MetaData.ArrangementProperties.PathBass <- (instrument = ExtendedSNG.Instrument.Bass)
+    | None ->
+        Array.Copy(sng.MetaData.Tuning, arr.MetaData.Tuning.Strings, 6)
+
     arr.Tones.Changes <- tones
 
     attr
@@ -126,6 +136,9 @@ let sngToXml (attr: Manifest.Attributes option) (sng: SNG) =
         if String.notEmpty attr.Tone_D then arr.Tones.Names[3] <- attr.Tone_D)
 
     arr
+
+/// Converts an SNG arrangement into an InstrumentalArrangement.
+let sngToXml (attr: Manifest.Attributes option) (sng: SNG) = chartToXml None attr sng
 
 /// Adds the string masks from a section to the one before it.
 let private processStringMasks (stringMasks: int8[][]) (maxDiff: int) =
@@ -210,8 +223,8 @@ let xmlToSng (arr: InstrumentalArrangement) =
 /// Converts an SNG instrumental arrangement into an XML file.
 let sngFileToXml (sngFile: string) (targetFile: string) (platform: Platform) =
     async {
-        let! sng = SNG.readPackedFile sngFile platform
-        let xml = sngToXml None sng
+        let! instrument, sng = ExtendedSNG.readPackedFile sngFile platform
+        let xml = chartToXml instrument None sng
         xml.Save(targetFile)
     }
 

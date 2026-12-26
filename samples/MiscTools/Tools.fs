@@ -164,6 +164,10 @@ let convertFileToSng platform (fileName: string) =
     else
         ConvertInstrumental.xmlFileToSng fileName target platform
 
+/// Extended range charts in a shared package have the extension tpx.
+let private isChart (path: string) =
+    String.endsWith ".sng" path || String.endsWith ".tpx" path
+
 let update (msg: Msg) (state: State) : State * Cmd<Msg> =
     try
         match msg with
@@ -239,7 +243,8 @@ let update (msg: Msg) (state: State) : State * Cmd<Msg> =
 
                     if state.ConvertSNG then
                         let sngPaths =
-                            Directory.EnumerateFiles(targetDirectory, "*.sng", SearchOption.AllDirectories)
+                            Directory.EnumerateFiles(targetDirectory, "*.*", SearchOption.AllDirectories)
+                            |> Seq.filter isChart
                             |> List.ofSeq
 
                         let manifestPaths =
@@ -251,7 +256,7 @@ let update (msg: Msg) (state: State) : State * Cmd<Msg> =
                                 async {
                                     let arrPath = Path.Combine(targetDirectory, "songs", "arr")
                                     let targetPath = Path.Combine(arrPath, Path.ChangeExtension(Path.GetFileName(path), "xml"))
-                                    let! sng = SNG.readPackedFile path platform
+                                    let! instrument, sng = ExtendedSNG.readPackedFile path platform
 
                                     if path.Contains "vocals" then
                                         let vocals = ConvertVocals.sngToXml sng
@@ -266,7 +271,7 @@ let update (msg: Msg) (state: State) : State * Cmd<Msg> =
                                                     return Manifest.getSingletonAttributes manifest
                                                 } |> Async.RunSynchronously)
 
-                                        let xml = ConvertInstrumental.sngToXml attributes sng
+                                        let xml = ConvertInstrumental.chartToXml instrument attributes sng
                                         xml.Save(targetPath)
                                 })
                             |> Async.Parallel
@@ -328,12 +333,12 @@ let update (msg: Msg) (state: State) : State * Cmd<Msg> =
 
                         let! sngs =
                             psarc.Manifest
-                            |> List.filter (String.endsWith "sng")
+                            |> List.filter isChart
                             |> List.map (fun path ->
                                 async {
                                     use! stream = psarc.GetEntryStream(path) |> Async.AwaitTask
-                                    let! sng = SNG.fromStream stream platform
-                                    return {| File = path; SNG = sng |}
+                                    let! instrument, sng = ExtendedSNG.fromStream stream platform
+                                    return {| File = path; Instrument = instrument; SNG = sng |}
                                 })
                             |> Async.Sequential
 
@@ -361,7 +366,7 @@ let update (msg: Msg) (state: State) : State * Cmd<Msg> =
                                     |> Array.tryFind (fun m -> Path.GetFileNameWithoutExtension(m.File) = Path.GetFileNameWithoutExtension(s.File))
                                     |> Option.map (fun m -> Manifest.getSingletonAttributes m.Manifest)
 
-                                let xml = ConvertInstrumental.sngToXml attributes s.SNG
+                                let xml = ConvertInstrumental.chartToXml s.Instrument attributes s.SNG
 
                                 xml.Save(targetFile))
                 }

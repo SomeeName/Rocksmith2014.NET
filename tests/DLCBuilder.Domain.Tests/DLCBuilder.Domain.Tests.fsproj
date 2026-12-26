@@ -11,6 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Include="..\Rocksmith2014.IntegrationTests\project\**" LinkBase="project" CopyToOutputDirectory="PreserveNewest" />
     <None Include="instrumental.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
@@ -26,6 +27,7 @@
     <Compile Include="BuildConfigTests.fs" />
     <Compile Include="BuildValidatorTests.fs" />
     <Compile Include="MiscTests.fs" />
+    <Compile Include="PsarcImportTests.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

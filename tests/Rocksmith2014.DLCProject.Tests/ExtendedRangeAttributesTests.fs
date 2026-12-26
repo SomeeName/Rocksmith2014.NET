@@ -112,14 +112,14 @@ let tests =
             Expect.isTrue (hasPowerChord 3) "D string"
             Expect.isFalse (hasPowerChord 4) "G string"
 
-        testCase "Imported arrangement always has six tuning values" <| fun _ ->
+        testCase "Imported standard arrangement always has six tuning values" <| fun _ ->
             let getImportedTuning tuning =
                 let attr = create createAttributes testLead testSng
                 attr.Tuning <- Some(Tuning.FromArray tuning)
                 let targetPath = Path.GetTempFileName()
 
                 try
-                    match PsarcImportUtils.importInstrumental Array.empty "test" targetPath attr testSng with
+                    match PsarcImportUtils.importInstrumental Array.empty "test" targetPath attr None testSng with
                     | Instrumental inst, _ -> inst.Tuning
                     | _ -> failwith "Wrong arrangement type"
                 finally

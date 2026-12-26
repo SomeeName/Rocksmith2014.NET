@@ -82,15 +82,21 @@ let private aesCtrTransform (input: Stream) (output: Stream) (key: byte[]) (iv: 
         for i = 0 to bytesRead - 1 do
             output.WriteByte(buffer[i] ^^^ counterModeBlock[i])
 
-/// Decrypts an encrypted SNG from the input stream into the output stream.
+/// The flags of an SNG that is compressed, but not encrypted.
+[<Literal>]
+let internal UnencryptedFlags = 1
+
+/// Decrypts an SNG from the input stream into the output stream. The data is only copied if it is not encrypted.
 let decryptSNG (input: Stream) (output: Stream) (platform: Platform) =
     let reader = BinaryReaders.getReader input platform
     if reader.ReadUInt32() <> 0x4Au then invalidOp "Not a valid SNG file."
-    let _header = reader.ReadUInt32()
+    let flags = reader.ReadInt32()
     let iv = reader.ReadBytes(16)
     let key = getKey platform
 
-    if Sse2.IsSupported then
+    if flags = UnencryptedFlags then
+        input.CopyTo(output)
+    elif Sse2.IsSupported then
         aesCtrTransformSIMD input output key iv
     else
         aesCtrTransform input output key iv

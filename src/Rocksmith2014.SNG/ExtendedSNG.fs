@@ -142,7 +142,33 @@ let read (input: Stream) =
     if sng.MetaData.Tuning.Length <> stringCount then
         raise (InvalidDataException $"The tuning of the chart does not have {stringCount} strings.")
 
+    validate instrument stringCount sng
+
     instrument, sng
+
+/// Reads a packed chart from the stream. The instrument is only returned for an extended range chart.
+let fromStream (input: Stream) (platform: Platform) =
+    async {
+        use memory = MemoryStreamPool.Default.GetStream()
+        do! SNG.unpack input memory platform
+
+        let start = Array.zeroCreate<byte> magic.Length
+        memory.Read(start, 0, start.Length) |> ignore
+        memory.Position <- 0L
+
+        if start = magic then
+            let instrument, sng = read memory
+            return Some instrument, sng
+        else
+            return None, SNG.Read(getReader memory platform)
+    }
+
+/// Reads a packed chart from a file. The instrument is only returned for an extended range chart.
+let readPackedFile (path: string) (platform: Platform) =
+    async {
+        use file = File.OpenRead(path)
+        return! fromStream file platform
+    }
 
 /// Saves a packed and encrypted chart into the stream.
 let savePacked (output: Stream) (platform: Platform) (instrument: Instrument) (sng: SNG) =

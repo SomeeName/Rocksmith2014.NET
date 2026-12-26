@@ -103,7 +103,7 @@ module SNG =
           Actions = [||]; Events = [||]; Tones = [||]; DNAs = [||]; Sections = [||]; Levels = [||]
           MetaData = MetaData.Empty; NoteCounts = NoteCounts.Empty }
 
-    /// Decrypts and unpacks an SNG from the input stream into the output stream.
+    /// Unpacks an SNG from the input stream into the output stream, and decrypts it if needed.
     let unpack (input: Stream) (output: Stream) (platform: Platform) =
         async {
             use decrypted = MemoryStreamPool.Default.GetStream()
@@ -140,10 +140,9 @@ module SNG =
     /// The game cannot load these without a mod.
     let packUnencrypted (input: Stream) (output: Stream) =
         async {
-            let compressedFlag = 1
             let writer = LittleEndianBinaryWriter(output) :> IBinaryWriter
             writer.WriteInt32(0x4A)
-            writer.WriteInt32(compressedFlag)
+            writer.WriteInt32(Cryptography.UnencryptedFlags)
             // Unused IV
             writer.WriteBytes(Array.zeroCreate<byte> 16)
 

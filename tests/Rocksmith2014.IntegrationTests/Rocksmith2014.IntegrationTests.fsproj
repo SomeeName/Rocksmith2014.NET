@@ -51,6 +51,7 @@
     <Compile Include="ExtendedRangeBuildingTests.fs" />
     <Compile Include="SharedPackageBuildingTests.fs" />
     <Compile Include="PsarcImportTests.fs" />
+    <Compile Include="ExtendedRangeImportTests.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

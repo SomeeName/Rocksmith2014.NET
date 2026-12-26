@@ -406,6 +406,9 @@ let private createEofTrackList (arrangements: (Arrangement * ImportedData) list)
 
     let getInstrumental filter input =
         match input with
+        // EOF projects can't have extended range arrangements
+        | arr, _ when Arrangement.getGroup arr = ExtendedRange ->
+            None
         | Instrumental { XmlPath = xml; Name = name }, ImportedData.Instrumental data ->
             if filter name then
                 Some { Data = data ; CustomName = getCustomName xml }
@@ -493,7 +496,8 @@ let importPsarc (config: Configuration) (targetFolder: string) (psarcPath: strin
         if config.CreateEOFProjectOnImport then
             let eofProjectPath = Path.Combine(Path.GetDirectoryName(r.ProjectPath), "notes.eof")
             let eofTracks = createEofTrackList r.ArrangementData
-            EOFProjectWriter.writeEofProject oggFileName eofProjectPath eofTracks
+            if not (Seq.isEmpty eofTracks.AllInstrumentals) then
+                EOFProjectWriter.writeEofProject oggFileName eofProjectPath eofTracks
             progress ()
 
         return { r with GeneratedProject = project }
