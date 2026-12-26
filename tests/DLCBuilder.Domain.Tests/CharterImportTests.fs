@@ -159,6 +159,33 @@ let tests =
                 Expect.equal tones [ "lead", "Lead Tone"; "clean", testTone.Name ] "Only the missing tone was added"
                 Expect.isEmpty (getMessages cmd) "There is no message")
 
+        testCase "Song information is used if a Charter project is added first" <| fun _ ->
+            withProject "dotcharter" (fun text -> text.Replace("audio.ogg", "audio.wav")) (fun directory path ->
+                let audioPath = Path.Combine(directory, "audio.wav")
+                writeWaveFile audioPath 9
+                writeWaveFile (Path.Combine(directory, "charter.wav")) 9
+                let charterPath = Path.Combine(directory, "first.rscp")
+                File.WriteAllText(charterPath, File.ReadAllText("guitar6.rscp").Replace("audio.ogg", "charter.wav"))
+
+                let { Project = project }, _ = Main.update (AddArrangements [| charterPath; path |]) initialState
+
+                Expect.equal project.ArtistName.SortValue "Artist, Test" "Artist sort name is correct"
+                Expect.equal project.DLCKey "TestKey1" "DLC key is correct"
+                Expect.equal project.JapaneseTitle (Some "テスト曲") "Japanese title is correct"
+                Expect.equal project.JapaneseArtistName (Some "テスト") "Japanese artist is correct"
+                Expect.equal project.AudioPreviewStartTime (Some(TimeSpan.FromSeconds 1.5)) "Preview start is correct"
+                Expect.equal project.AudioFile { Path = audioPath; Volume = -9.5 } "Audio file with a volume is used")
+
+        testCase "Song information of the first of two DotCharter projects is used" <| fun _ ->
+            withProject "dotcharter" id (fun directory path ->
+                let secondPath = Path.Combine(directory, "second.dcproj")
+                File.WriteAllText(secondPath, File.ReadAllText(path).Replace("テスト曲", "別の曲").Replace("TestKey-1", "OtherKey-1"))
+
+                let { Project = project }, _ = Main.update (AddArrangements [| path; secondPath |]) initialState
+
+                Expect.equal project.DLCKey "TestKey1" "DLC key is correct"
+                Expect.equal project.JapaneseTitle (Some "テスト曲") "Japanese title is correct")
+
         testCase "Tones with the same key in two projects are added once" <| fun _ ->
             withProject "dotcharter" id (fun directory path ->
                 let secondPath = Path.Combine(directory, "second.dcproj")
