@@ -17,6 +17,15 @@ let conversionTests =
 
             Expect.equal wavLength oggLength "Converted file is same length as the original file"
 
+        testCase "Vorbis packets that end exactly at the end of a page are not lost" <| fun _ ->
+            // The file has 3 seconds at 48 kHz. Two of its packets have only their end marker in the next page
+            let targetFile = "boundarytest.wav"
+
+            Conversion.oggToWav "tones_page_boundary.ogg" targetFile
+            let length = Utils.getLength targetFile
+
+            Expect.equal (length.TotalSeconds * 48000.) 144000. "No samples are missing"
+
         testCase "Wem file can be converted to vorbis file" <| fun _ ->
             let targetFile = Path.ChangeExtension(TestFiles.WemFile, "ogg")
             if File.Exists(targetFile) then File.Delete(targetFile)
