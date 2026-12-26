@@ -138,11 +138,23 @@ let private tryFindOverlappingBendValue (bendValues: ResizeArray<BendValue>) =
             None
     finder 0
 
-let private isInvalidBassString (arrangement: InstrumentalArrangement) (note: Note) =
+/// Returns the issue for notes on strings that the arrangement does not have.
+let private tryFindStringIssue (arrangement: InstrumentalArrangement) (notes: Note seq) =
     let metaData = arrangement.MetaData
-    let stringCount = if metaData.Tuning.IsExtendedRange then metaData.Tuning.ExtendedStringCount else 4
+    let tuning = metaData.Tuning
 
-    metaData.ArrangementProperties.PathBass && int note.String >= stringCount
+    let stringCount, issueType =
+        if tuning.IsExtendedRange then
+            tuning.ExtendedStringCount, NoteOnMissingString
+        elif metaData.ArrangementProperties.PathBass then
+            4, InvalidBassArrangementString
+        else
+            tuning.Strings.Length, NoteOnMissingString
+
+    if notes |> Seq.exists (fun note -> int note.String >= stringCount) then
+        Some issueType
+    else
+        None
 
 /// Checks the notes in the level for issues.
 let checkNotes (arrangement: InstrumentalArrangement) (level: Level) =
@@ -274,9 +286,10 @@ let checkNotes (arrangement: InstrumentalArrangement) (level: Level) =
             | None ->
                 ()
 
-            // Check for invalid strings on bass arrangement
-            if isInvalidBassString arrangement note then
-                issue InvalidBassArrangementString time
+            // Check for strings that the arrangement does not have
+            match tryFindStringIssue arrangement [ note ] with
+            | Some issueType -> issue issueType time
+            | None -> ()
 
             // Check for fret number over 24
             if note.Fret > 24y then
@@ -388,9 +401,10 @@ let checkChords (arrangement: InstrumentalArrangement) (level: Level) =
                 | None ->
                     ()
 
-                // Check for invalid strings on bass arrangement
-                if chordNotes.Exists(isInvalidBassString arrangement) then
-                    issue InvalidBassArrangementString time
+                // Check for strings that the arrangement does not have
+                match tryFindStringIssue arrangement chordNotes with
+                | Some issueType -> issue issueType time
+                | None -> ()
 
             // Check for chords that have LinkNext, but no LinkNext chord notes
             if chord.IsLinkNext && (not chord.HasChordNotes || chord.ChordNotes.TrueForAll(fun cn -> not cn.IsLinkNext)) then

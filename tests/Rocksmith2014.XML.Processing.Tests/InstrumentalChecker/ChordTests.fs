@@ -286,6 +286,19 @@ let chordTests =
 
             Expect.isEmpty results "No issues created"
 
+        testCase "Strings that do not exist are detected for chords on seven string guitar" <| fun _ ->
+            let createChord time (strings: sbyte list) =
+                Chord(Time = time, ChordNotes = ResizeArray(strings |> List.map (fun s -> Note(String = s, Fret = 12y))))
+            let level = Level(Chords = ![ createChord 1000 [ 5y; 6y ]; createChord 2000 [ 6y; 7y ] ])
+            let arr = InstrumentalArrangement(Levels = ![ level ]) |> withSongLength
+            arr.MetaData.Tuning.SetExtendedStringCount(7)
+
+            let results = checkChords arr level
+
+            Expect.hasLength results 1 "One issue created"
+            Expect.equal results.Head.IssueType NoteOnMissingString "Correct issue type"
+            Expect.equal results.Head.TimeCode (Some 2000) "Correct issue time"
+
         testCase "Detects chord after END phrase" <| fun _ ->
             let chords = ![ Chord(Time = 50_000) ]
             let level = Level(Chords = chords)

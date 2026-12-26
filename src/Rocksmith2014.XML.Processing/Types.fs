@@ -35,6 +35,7 @@ type IssueType =
     | FingerChangeDuringSlide
     | PositionShiftIntoPullOff
     | InvalidBassArrangementString
+    | NoteOnMissingString
     | FretNumberMoreThan24
     | NoteAfterSongEnd
     | TechniqueNoteWithoutSustain
@@ -102,6 +103,7 @@ let issueCode = function
     | TechniqueNoteWithoutSustain -> "I40"
     | LowBassTuningWithoutWorkaround -> "I41"
     | IncorrectLowBassTuningForTuningPitch -> "I42"
+    | NoteOnMissingString -> "I43"
     | LyricWithInvalidChar _ -> "V01"
     | LyricTooLong _ -> "V02"
     | LyricsHaveNoLineBreaks -> "V03"

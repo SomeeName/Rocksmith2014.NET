@@ -110,7 +110,8 @@ let findPreviousChordUsingSameString
         else
             templates
             |> ResizeArray.tryItem (int chord.ChordId)
-            |> Option.exists (fun template -> template.Frets[int stringNum] > -1y))
+            |> Option.bind (fun template -> template.Frets |> Array.tryItem (int stringNum))
+            |> Option.exists (fun fret -> fret > -1y))
     |> Option.map (fun chord ->
         let fret =
             chord.ChordNotes

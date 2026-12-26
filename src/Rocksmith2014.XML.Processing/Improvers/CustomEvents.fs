@@ -113,7 +113,8 @@ let improve (arrangement: InstrumentalArrangement) =
             level.HandShapes.InsertByTime(HandShape(chordId, startTime, endTime))
 
             // Create a new chord template for the handshape
-            let soChordTemplate = ChordTemplate()
+            let unused = Array.replicate originalChordTemplate.Frets.Length -1y
+            let soChordTemplate = ChordTemplate("", "", unused, unused)
             for note in notes do
                 let s = int note.String
                 soChordTemplate.Frets[s] <- note.SlideUnpitchTo
