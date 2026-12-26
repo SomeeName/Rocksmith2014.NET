@@ -300,6 +300,28 @@ let tests =
 
                 Expect.isEmpty (getMessages cmd) "There is no message")
 
+        testCase "Files outside of the project folder are used, but not from the network" <| fun _ ->
+            // This prefix makes a local path look like a network path on Windows
+            for prefix, isUsed in [ "", true; @"\\?\", false ] do
+                withProject "guitar-and-bass" id (fun directory path ->
+                    let audioPath = Path.Combine(directory, "audio.wav")
+                    let coverPath = Path.Combine(directory, "cover.png")
+                    writeWaveFile audioPath 1
+                    File.WriteAllText(coverPath, "")
+
+                    let projectDirectory = Directory.CreateDirectory(Path.Combine(directory, "project")).FullName
+                    let projectPath = Path.Combine(projectDirectory, Path.GetFileName path)
+                    let text =
+                        File.ReadAllText(path)
+                            .Replace("audio.ogg", prefix + audioPath)
+                            .Replace("cover.png", prefix + coverPath)
+                    File.WriteAllText(projectPath, text)
+
+                    let imported = CharterImport.import projectPath
+
+                    Expect.equal imported.AudioFile (if isUsed then Some audioPath else None) "Audio file is correct"
+                    Expect.equal imported.AlbumArtFile (if isUsed then Some coverPath else None) "Album art is correct")
+
         testCase "Missing audio file is not set" <| fun _ ->
             withProject "guitar6" id (fun _ path ->
                 let _, cmd = Main.update (AddArrangements [| path |]) initialState
