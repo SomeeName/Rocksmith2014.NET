@@ -14,7 +14,12 @@ namespace Rocksmith2014.XML
     public sealed class Tuning : IXmlSerializable
     {
         internal const int StandardLength = 6;
-        internal const int MaxLength = 8;
+
+        /// <summary>
+        /// The highest number of strings an arrangement can have.
+        /// </summary>
+        public const int MaxLength = 8;
+
         private const int MinExtendedStrings = 5;
 
         // Charter writes extendedRange="0" for standard arrangements

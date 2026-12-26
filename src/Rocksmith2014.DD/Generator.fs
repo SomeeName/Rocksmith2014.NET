@@ -88,8 +88,6 @@ let private generateLevels (config: GeneratorConfig) (arr: InstrumentalArrangeme
 
 /// Generates DD levels for an arrangement. Returns the mutated arrangement.
 let generateForArrangement (config: GeneratorConfig) (arr: InstrumentalArrangement) =
-    arr.MetaData.Tuning.ThrowIfExtendedRange()
-
     let phraseIterations = arr.PhraseIterations.ToArray()
 
     let phraseIterationData =

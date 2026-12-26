@@ -140,7 +140,7 @@ let private isFirstChordInHs (entities: XmlEntity list) (handShapes: HandShape l
 let private chordNotesFromTemplate (template: ChordTemplate) (chord: Chord) =
     let cn = ResizeArray<Note>()
 
-    for i = 0 to 5 do
+    for i = 0 to template.Frets.Length - 1 do
         if template.Frets[i] <> -1y then
             cn.Add(
                 Note(
@@ -200,8 +200,8 @@ let choose (diffPercent: float)
            (maxChordNotes: int)
            (entities: XmlEntity array) =
     // Strings from which a linknext note has been removed
-    let removedLinkNexts = BitArray(6)
-    let pendingLinkNexts: PendingLinkNexts = Array.zeroCreate 6
+    let removedLinkNexts = BitArray(Tuning.MaxLength)
+    let pendingLinkNexts: PendingLinkNexts = Array.zeroCreate Tuning.MaxLength
     let currentNotesWithScore = Dictionary<NoteScore, int>()
 
     let incrementCount division =

@@ -15,7 +15,7 @@ let private removeNotes (notesToRemove: int) (fromHighest: bool) (template: Chor
     let startIndex, change = if fromHighest then 0, 1 else frets.Length - 1, -1
 
     let rec loop i leftToRemove =
-        if leftToRemove = 0 || i < 0 || i > 5 then
+        if leftToRemove = 0 || i < 0 || i >= frets.Length then
             assert (leftToRemove = 0)
             { Fingers = fingers; Frets = frets }
         elif frets[i] <> -1y then
