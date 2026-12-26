@@ -325,7 +325,7 @@ module DLCProject =
                     Path = rel project.AudioPreviewFile.Path } }
 
     /// A project saved by an older version can have an extended range bass without a string count.
-    /// Its tuning can be wrong as well, so both are read from the XML file.
+    /// Its tuning can be wrong as well, so everything is read from the XML file.
     let private readMissingStringCount (arr: Arrangement) =
         match arr with
         | Instrumental inst when Arrangement.isFourStringBass inst && File.Exists(inst.XmlPath) ->

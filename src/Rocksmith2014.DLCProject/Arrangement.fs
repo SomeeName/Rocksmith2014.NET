@@ -198,7 +198,7 @@ module Arrangement =
         | _ ->
             inst
 
-    /// Reads the string count and tuning from the XML file if it is an extended range arrangement.
+    /// Reads the string count, tuning and tuning pitch from the XML file if it is an extended range arrangement.
     let internal readExtendedTuning (inst: Instrumental) =
         let metadata = MetaData.Read(inst.XmlPath)
 
@@ -206,7 +206,10 @@ module Arrangement =
         | None ->
             inst
         | stringCount ->
-            { inst with ExtendedStringCount = stringCount; Tuning = metadata.Tuning.Strings }
+            { inst with
+                ExtendedStringCount = stringCount
+                Tuning = metadata.Tuning.Strings
+                TuningPitch = Utils.centsToTuningPitch (float metadata.CentOffset) }
             |> normalizeTuning
 
     let getGroup = function

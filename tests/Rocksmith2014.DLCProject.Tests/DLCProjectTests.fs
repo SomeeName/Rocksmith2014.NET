@@ -126,12 +126,19 @@ let dlcProjectTests =
                 // Charter's tuning for B E A D G
                 [| -5s; -5s; -5s; -5s; -4s; 0s |].CopyTo(arr.MetaData.Tuning.Strings, 0)
                 arr.Save(xmlPath)
-                let bass = { testLead with RouteMask = RouteMask.Bass; XmlPath = xmlPath; Tuning = Array.replicate 6 -5s }
+                // The low tuning fix was used in the older version
+                let bass =
+                    { testLead with
+                        RouteMask = RouteMask.Bass
+                        XmlPath = xmlPath
+                        Tuning = Array.replicate 6 7s
+                        TuningPitch = 220. }
 
                 let! (_, loaded: Instrumental) = saveAndLoad id bass
 
                 Expect.equal loaded.ExtendedStringCount (Some 5) "String count is correct"
                 Expect.equal loaded.Tuning (Array.zeroCreate 6) "Tuning is relative to standard bass tuning"
+                Expect.equal loaded.TuningPitch 440. "Tuning pitch is correct"
             finally
                 File.Delete xmlPath
         }
