@@ -204,20 +204,23 @@ let tests =
                 "Notes are correct"
 
         testCase "Chord after a linked note is converted into notes" <| fun _ ->
-            for chordPosition, hasAccent in [ "6 1/4", false; "6 1/2", true ] do
+            let getAccents chordAttributes =
                 let project =
                     loadEdited
                         "guitar6"
-                        "<soundNote p=\"6 0/1\" ep=\"6 0/1\""
-                        $"<soundNote p=\"6 0/1\" ep=\"{chordPosition}\" linkNext=\"T\""
+                        "<soundChord p=\"6 1/4\""
+                        ("<soundNote p=\"6 1/8\" ep=\"6 1/4\" string=\"0\" fret=\"3\" linkNext=\"T\"/>"
+                         + $"<soundChord p=\"6 1/4\" {chordAttributes}")
 
                 let level = project.Instrumentals[0].Levels[1]
-                let linkedNote = level.Notes.Find(fun note -> note.String = 0y && note.IsLinkNext)
-                let chordTime = linkedNote.Time + linkedNote.Sustain
-                let notes = level.Notes.FindAll(fun note -> note.Time = chordTime)
+                let chordTime = 4125
 
                 Expect.isFalse (level.Chords.Exists(fun chord -> chord.Time = chordTime)) "There is no chord"
-                Expect.sequenceEqual (notes |> Seq.map _.IsAccent) [ hasAccent; hasAccent ] "Both notes are correct"
+                level.Notes.FindAll(fun note -> note.Time = chordTime) |> Seq.map _.IsAccent |> List.ofSeq
+
+            Expect.equal (getAccents "") [ false; false ] "There are two notes"
+            Expect.equal (getAccents "accent=\"T\" forceNoNotes=\"T\"") [ true; true ] "Accent is kept"
+            Expect.equal (getAccents "splitIntoNotes=\"T\" forceNoNotes=\"T\"") [] "Chord that was already split is not changed"
 
         testCase "Chord templates are read" <| fun _ ->
             let templates = loadGuitar().ChordTemplates

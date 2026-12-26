@@ -213,7 +213,8 @@ let private splitLinkedChords beats sounds =
         |> List.map (fun note -> attribute "string" note, int (endTime beats note))
         |> set
 
-    for chord in List.filter isChord sounds do
+    // Chords that are already split can have other marks on purpose
+    for chord in sounds |> List.filter (fun sound -> isChord sound && not (isSet "splitIntoNotes" sound)) do
         let time = int (startTime beats chord)
 
         if getChordNotes chord |> List.exists (fun note -> linkEnds.Contains(attribute "string" note, time)) then
