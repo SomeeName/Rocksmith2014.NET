@@ -107,6 +107,50 @@ let extendedRangeConversionTests =
                 Expect.hasLength sng.MetaData.Tuning tuning.Length "Correct number of strings"
             }
 
+            testCase $"{name}: every string is converted back to XML" <| fun _ ->
+                let tuning = tuning |> List.mapi (fun i _ -> int16 -i)
+                let sng = createArrangement tuning |> ConvertInstrumental.xmlToSng
+
+                let arr = ConvertInstrumental.chartToXml (Some instrument) None sng
+
+                let level = arr.Levels[0]
+                let strings = Array.init tuning.Length sbyte
+                let chordNotes = level.Chords[0].ChordNotes
+                let template = arr.ChordTemplates[int level.Chords[0].ChordId]
+                Expect.equal arr.MetaData.Tuning.ExtendedStringCount tuning.Length "Correct string count"
+                Expect.sequenceEqual (ExtendedTuning.getOffsets arr.MetaData.Tuning) tuning "Correct tuning"
+                Expect.sequenceEqual (level.Notes |> Seq.map _.String) strings "Note on every string"
+                Expect.sequenceEqual (chordNotes |> Seq.map _.String) strings "Chord note on every string"
+                Expect.all chordNotes (fun note -> note.SlideTo = 12y) "Slide on every string"
+                Expect.all chordNotes (fun note -> note.BendValues.Count = 1) "Bend on every string"
+                Expect.sequenceEqual (Array.truncate tuning.Length template.Frets) (strings |> Array.map ((+) 1y)) "Fret on every string"
+                Expect.sequenceEqual (Array.truncate tuning.Length template.Fingers) (Array.replicate tuning.Length 1y) "Finger on every string"
+
+            testAsync $"{name}: chart file does not change when converted to XML and back" {
+                let tuning = tuning |> List.mapi (fun i _ -> int16 -i)
+                let sngFile = Path.GetTempFileName()
+                let xmlFile = Path.GetTempFileName()
+
+                try
+                    let! _, sng = createArrangement tuning |> convertFile
+                    do! async {
+                        use file = File.Create sngFile
+                        do! ExtendedSNG.savePackedUnencrypted file instrument sng
+                    }
+
+                    do! ConvertInstrumental.sngFileToXml sngFile xmlFile PC
+                    let! convertedInstrument, converted = InstrumentalArrangement.Load(xmlFile) |> convertFile
+
+                    Expect.equal convertedInstrument instrument "Same instrument"
+                    Expect.equal converted.Chords sng.Chords "Same chords"
+                    Expect.equal converted.ChordNotes sng.ChordNotes "Same techniques in chords"
+                    Expect.equal converted.Levels sng.Levels "Same levels"
+                    Expect.equal converted.MetaData.Tuning sng.MetaData.Tuning "Same tuning"
+                finally
+                    File.Delete sngFile
+                    File.Delete xmlFile
+            }
+
         testCase "Tuning and capo change the pitch of the added strings" <| fun _ ->
             let arr = createArrangement [ -2s; 0s; 0s; 0s; 0s; 0s; 0s ]
             arr.MetaData.Capo <- 3y

@@ -414,8 +414,8 @@ let buildPackages (targetPath: TargetPathType) (config: BuildConfig) (project: D
             packageType = ExtendedRangePackage && not (String.endsWith extendedRangeEnding path) ->
             failwith $"The name of a package that needs the RS Extended Range mod has to end with %s{extendedRangeEnding}. Save the project and build a release package instead."
         | WithPlatformAndExtension path when
-            packageType = SharedPackage && String.endsWith extendedRangeEnding path ->
-            failwith $"The name of a package that also works without the RS Extended Range mod can't end with %s{extendedRangeEnding}."
+            packageType <> ExtendedRangePackage && String.endsWith extendedRangeEnding path ->
+            failwith $"The name of a package that also works without the RS Extended Range mod can't end with %s{extendedRangeEnding}. Save the project and build a release package instead."
         | _ ->
             ()
 

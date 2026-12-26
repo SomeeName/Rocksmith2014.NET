@@ -96,6 +96,50 @@ let extendedSngTests =
             Expect.sequenceEqual (unpacked.ToArray()) data "Same bytes after unpacking"
         }
 
+        for name, save in
+            [ "encrypted", (fun stream -> ExtendedSNG.savePacked stream PC)
+              "unencrypted", ExtendedSNG.savePackedUnencrypted ] do
+            testAsync $"Can read packed {name} chart" {
+                let instrument, sng = File.ReadAllBytes(bassFile) |> readBytes
+                use packed = new MemoryStream()
+                do! save packed instrument sng
+                packed.Position <- 0L
+
+                let! actualInstrument, actual = ExtendedSNG.fromStream packed PC
+
+                Expect.equal actualInstrument (Some instrument) "Correct instrument"
+                Expect.sequenceEqual (writeBytes instrument actual) (File.ReadAllBytes bassFile) "Same chart"
+            }
+
+        for name, save in
+            [ "encrypted", (fun stream -> SNG.savePacked stream PC)
+              "unencrypted", SNG.savePackedUnencrypted ] do
+            testAsync $"Can read packed {name} standard chart" {
+                let sng = SNG.readUnpackedFile "unpacked.sng"
+                use packed = new MemoryStream()
+                do! save packed sng
+                packed.Position <- 0L
+
+                let! instrument, actual = ExtendedSNG.fromStream packed PC
+
+                Expect.isNone instrument "No instrument"
+                Expect.equal actual sng "Same chart"
+            }
+
+        testCase "Refuses to read a chart that the mod does not accept" <| fun _ ->
+            use stream = new MemoryStream()
+            let instrument, sng = File.ReadAllBytes(bassFile) |> readBytes
+            ExtendedSNG.write stream instrument sng
+            let data = stream.ToArray()
+            // The tuning is followed by the first note time (written twice) and the highest difficulty
+            let paddingLength = 256 + 6 * sng.Chords.Length + 396 * sng.ChordNotes.Length + 2
+            let lastTuningOffset = data.Length - paddingLength - 3 * 4 - 2
+            BitConverter.TryWriteBytes(data.AsSpan(lastTuningOffset), 25s) |> ignore
+
+            Expect.throwsC
+                (fun () -> readBytes data |> ignore)
+                (fun ex -> Expect.stringContains ex.Message "from -24 to 24" "Correct error")
+
         testCase "Refuses to write a tuning that the mod does not accept" <| fun _ ->
             for offset in [ -25s; 25s ] do
                 expectWriteError "from -24 to 24" (setTuningOffset offset)

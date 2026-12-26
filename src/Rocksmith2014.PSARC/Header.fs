@@ -39,6 +39,9 @@ type internal Header() =
     /// Configuration flags for the PSARC file.
     member val ArchiveFlags = 0u with get, set
 
+    /// Returns true if only the RS Extended Range mod can load the package.
+    member this.IsExtendedRange = this.Magic = Header.ExtendedRangeMagic
+
     /// Returns true if the header is encrypted.
     member this.IsEncrypted = this.ArchiveFlags = 4u
 
@@ -61,14 +64,13 @@ type internal Header() =
         let versionMin = reader.ReadUInt16()
         let compressionMethod = Encoding.ASCII.GetString(reader.ReadBytes(4))
 
-        if magic = Header.ExtendedRangeMagic then
-            raise <| NotSupportedException("Packages for the RS Extended Range mod can't be opened yet.")
-        elif magic <> "PSAR" then
+        if magic <> "PSAR" && magic <> Header.ExtendedRangeMagic then
             failwith "PSARC header magic check failed."
         elif compressionMethod <> "zlib" then
             raise <| NotSupportedException($"Unsupported PSARC compression method: %s{compressionMethod}.")
         else
             Header(
+                Magic = magic,
                 VersionMajor = versionMaj,
                 VersionMinor = versionMin,
                 ToCLength = reader.ReadUInt32(),

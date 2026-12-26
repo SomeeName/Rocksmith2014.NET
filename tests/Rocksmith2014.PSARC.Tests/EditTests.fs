@@ -109,17 +109,18 @@ let editTests =
                 Expect.sequenceEqual bytes[..3] "PSXR"B "File identifier is correct"
                 Expect.sequenceEqual bytes[28..31] (Array.zeroCreate 4) "Archive flags are not set"
 
-                Expect.throwsT<System.NotSupportedException>
-                    (fun () -> PSARC.Read(new MemoryStream(bytes)) |> ignore)
-                    "The package can't be opened yet"
-
-                // Apart from the identifier, the file is a normal unencrypted PSARC
-                use memory = new MemoryStream(Array.append "PSAR"B bytes[4..])
+                use memory = new MemoryStream()
+                memory.Write(bytes, 0, bytes.Length)
+                memory.Position <- 0L
                 use psarc = PSARC.Read(memory)
+                Expect.isTrue psarc.IsExtendedRange "The package is for the mod"
                 Expect.equal psarc.Manifest [ "test.txt" ] "File name is correct"
 
                 do! psarc.InflateFile("test.txt", path)
                 Expect.sequenceEqual (File.ReadAllBytes(path)) content "File content is correct"
+
+                do! psarc.Edit(EditOptions.Default, id)
+                Expect.sequenceEqual (memory.ToArray()) bytes "The package does not change when it is saved again"
             finally
                 File.Delete(path)
         }

@@ -7,6 +7,7 @@ open Rocksmith2014.Common
 open Rocksmith2014.Common.Manifest
 open Rocksmith2014.Conversion
 open Rocksmith2014.PSARC
+open Rocksmith2014.SNG
 open Rocksmith2014.XML
 open Rocksmith2014.DLCProject.PsarcImportTypes
 
@@ -53,7 +54,7 @@ let getFontFilename (path: string) =
     fn.Substring(0, fn.LastIndexOf('_'))
 
 /// Imports a vocals SNG into a vocals arrangement.
-let importVocals (targetDirectory: string) (targetFile: string) (attributes: Attributes) (sng: Rocksmith2014.SNG.SNG) (isJapanese: bool) =
+let importVocals (targetDirectory: string) (targetFile: string) (attributes: Attributes) (sng: SNG) (isJapanese: bool) =
     let vocals = ConvertVocals.sngToXml sng
     Vocals.Save(targetFile, vocals)
 
@@ -77,8 +78,16 @@ let importVocals (targetDirectory: string) (targetFile: string) (attributes: Att
     ImportedData.Vocals vocals
 
 /// Imports an instrumental SNG into an instrumental arrangement.
-let importInstrumental (audioFiles: AudioFile array) (dlcKey: string) (targetPath: string) (attributes: Attributes) (sng: Rocksmith2014.SNG.SNG) =
-    let xml = ConvertInstrumental.sngToXml (Some attributes) sng
+/// The instrument is only given for an extended range arrangement.
+let importInstrumental
+    (audioFiles: AudioFile array)
+    (dlcKey: string)
+    (targetPath: string)
+    (attributes: Attributes)
+    (instrument: ExtendedSNG.Instrument option)
+    (sng: SNG)
+    =
+    let xml = ConvertInstrumental.chartToXml instrument (Some attributes) sng
     xml.Save(targetPath)
 
     let arrProps = Option.get attributes.ArrangementProperties
@@ -102,10 +111,13 @@ let importInstrumental (audioFiles: AudioFile array) (dlcKey: string) (targetPat
             audioFiles
             |> Array.tryFind (fun audio -> String.contains targetFilename audio.Path)
 
-    // The arrangement is imported as a standard one, which always has six strings
     let tuning =
-        let strings = attributes.Tuning.Value.ToArray()
-        Array.init 6 (fun i -> Array.tryItem i strings |> Option.defaultValue 0s)
+        if instrument.IsSome then
+            xml.MetaData.Tuning.Strings
+        else
+            // Standard arrangements always have six strings
+            let strings = attributes.Tuning.Value.ToArray()
+            Array.init 6 (fun i -> Array.tryItem i strings |> Option.defaultValue 0s)
 
     { Id = ArrangementId.New
       XmlPath = targetPath
@@ -118,10 +130,10 @@ let importInstrumental (audioFiles: AudioFile array) (dlcKey: string) (targetPat
         else
             ArrangementPriority.Alternative
       Tuning = tuning
-      ExtendedStringCount = None
+      ExtendedStringCount = Arrangement.getExtendedStringCount xml.MetaData
       TuningPitch = Utils.centsToTuningPitch(attributes.CentOffset.GetValueOrDefault())
       RouteMask =
-        if arrProps.pathBass = 1uy then
+        if xml.MetaData.ArrangementProperties.PathBass then
             RouteMask.Bass
         elif arrProps.pathLead = 1uy then
             RouteMask.Lead
@@ -186,3 +198,55 @@ let tryGetFileContents (pathInPsarc: string) (psarc: PSARC) =
             let! text = getFileContents psarc pathInPsarc |> Async.AwaitTask
             return Some text
     }
+
+/// Returns the attributes of the extended range arrangements from the header of the package.
+let getExtendedHeaderEntries (psarc: PSARC) =
+    async {
+        match psarc.Manifest |> List.tryFind (String.endsWith ".hsan") with
+        | Some path ->
+            let! json = getFileContents psarc path |> Async.AwaitTask
+
+            // A normal package does not have the marker, so its header is not needed
+            if json.Contains "\"ExtendedRange\"" then
+                return
+                    Manifest.getAllEntries (Manifest.fromJsonString json)
+                    |> List.map (fun (_, entry) -> entry.Attributes)
+                    |> List.filter _.ExtendedRange.IsSome
+            else
+                return []
+        | None ->
+            return []
+    }
+
+let private matchesChart (instrument: ExtendedSNG.Instrument) (sng: SNG) (attributes: Attributes) =
+    let isBass = (instrument = ExtendedSNG.Instrument.Bass)
+
+    attributes.ExtendedRange = Some ExtendedRangeMarker.Current
+    && (attributes.ArrangementName = "Bass") = isBass
+    && attributes.Tuning |> Option.exists (fun tuning -> tuning.ToArray() = sng.MetaData.Tuning)
+
+/// Checks that every extended range arrangement has a chart, a manifest and a header entry that fit together.
+let checkExtendedArrangements
+    (headerEntries: Attributes list)
+    (manifests: Attributes array)
+    (charts: (Attributes * ExtendedSNG.Instrument option * SNG) array)
+    =
+    let extendedCharts =
+        charts
+        |> Array.choose (fun (attributes, instrument, sng) ->
+            instrument |> Option.map (fun instrument -> attributes, instrument, sng))
+
+    for attributes, instrument, sng in extendedCharts do
+        let hasHeaderEntry =
+            headerEntries
+            |> List.exists (fun entry ->
+                String.equalsIgnoreCase entry.PersistentID attributes.PersistentID
+                && matchesChart instrument sng entry)
+
+        if not (hasHeaderEntry && matchesChart instrument sng attributes) then
+            failwith $"The package is broken. The chart of a {sng.MetaData.Tuning.Length} string {instrument} arrangement does not match its manifest or the package header."
+
+    let manifestCount = manifests |> Array.filter _.ExtendedRange.IsSome |> Array.length
+
+    if manifestCount <> extendedCharts.Length || headerEntries.Length <> extendedCharts.Length then
+        failwith "The package is broken. Files of a 7/8-string guitar or 5/6-string bass arrangement are missing."

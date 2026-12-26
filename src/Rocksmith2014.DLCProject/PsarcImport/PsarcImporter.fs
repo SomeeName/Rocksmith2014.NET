@@ -18,10 +18,6 @@ let import progress (psarcPath: string) (targetDirectory: string) =
         use psarc = PSARC.OpenFile(psarcPath)
         let psarcContents = psarc.Manifest
 
-        // Without this, the hidden arrangements would be lost when the package is replaced
-        if psarcContents |> List.exists (String.endsWith ".tpx") then
-            failwith "Packages with extended range arrangements can't be opened yet."
-
         let dlcKey =
             match psarcContents |> filterFilesWithExtension "xblock" with
             | [ xblock ] ->
@@ -39,13 +35,13 @@ let import progress (psarcPath: string) (targetDirectory: string) =
         do! psarc.InflateFile(showlights, showLightsPath)
 
         let! sngs =
-            psarcContents
-            |> filterFilesWithExtension "sng"
+            // The extended range arrangements in a shared package are tpx files
+            filterFilesWithExtension "sng" psarcContents @ filterFilesWithExtension ".tpx" psarcContents
             |> List.map (fun file ->
                 async {
                     use! stream = psarc.GetEntryStream(file) |> Async.AwaitTask
-                    let! sng = SNG.fromStream stream platform
-                    return file, sng
+                    let! instrument, sng = ExtendedSNG.fromStream stream platform
+                    return file, instrument, sng
                 })
             |> Async.Sequential
 
@@ -59,6 +55,23 @@ let import progress (psarcPath: string) (targetDirectory: string) =
                     return file, Manifest.getSingletonAttributes manifest
                 })
             |> Async.Sequential
+
+        let charts =
+            sngs
+            |> Array.map (fun (file, instrument, sng) ->
+                let attributes =
+                    fileAttributes
+                    |> Array.find (fun (mFile, _) ->
+                        Path.GetFileNameWithoutExtension(mFile) = Path.GetFileNameWithoutExtension(file))
+                    |> snd
+
+                file, attributes, instrument, sng)
+
+        let! extendedHeaderEntries = getExtendedHeaderEntries psarc
+
+        charts
+        |> Array.map (fun (_, attributes, instrument, sng) -> attributes, instrument, sng)
+        |> checkExtendedArrangements extendedHeaderEntries (Array.map snd fileAttributes)
 
         // Extract any custom font files
         do! psarcContents
@@ -116,20 +129,14 @@ let import progress (psarcPath: string) (targetDirectory: string) =
         progress ()
 
         let arrangementsWithSng =
-            sngs
-            |> Array.Parallel.map (fun (file, sng) ->
+            charts
+            |> Array.Parallel.map (fun (file, attributes, instrument, sng) ->
                 // Change the filenames from "../../dlckey_{NAME}.sng" to "arr_{NAME}_RS2.xml"
                 let targetFile =
                     let withoutPath = Path.GetFileName(file)
                     let withoutDlcKey = withoutPath.Substring(withoutPath.IndexOf('_'))
                     let withoutExtension = withoutDlcKey.Remove(withoutDlcKey.Length - 4)
                     toTargetPath $"arr%s{withoutExtension}_RS2.xml"
-
-                let attributes =
-                    fileAttributes
-                    |> Array.find (fun (mFile, _) ->
-                        Path.GetFileNameWithoutExtension(mFile) = Path.GetFileNameWithoutExtension(file))
-                    |> snd
 
                 let importVocals' = importVocals targetDirectory targetFile attributes sng
 
@@ -140,7 +147,7 @@ let import progress (psarcPath: string) (targetDirectory: string) =
                     | VocalsFile ->
                         importVocals' false
                     | InstrumentalFile ->
-                        importInstrumental targetAudioFiles dlcKey targetFile attributes sng
+                        importInstrumental targetAudioFiles dlcKey targetFile attributes instrument sng
 
                 sng, importedData)
             |> Array.toList

@@ -190,7 +190,7 @@ let private createChordNotes (sng: SNG) (chord: Note) =
         | id ->
             ValueSome sng.ChordNotes[id]
 
-    for i = 0 to 5 do
+    for i = 0 to template.Frets.Length - 1 do
         if template.Frets[i] <> -1y then
             let cn =
                 XML.Note(

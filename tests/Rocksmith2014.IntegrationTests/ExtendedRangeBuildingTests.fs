@@ -29,7 +29,7 @@ let private charterBassTuning = [| -7s; -5s; -5s; -5s; -4s |]
 let private editedBassTuning = [| 10s; 12s; 12s; 12s; 12s |]
 
 /// Creates an extended range arrangement from an arrangement of the test project.
-let private createArrangement sourceName targetPath (tuning: int16 array) =
+let createArrangement sourceName targetPath (tuning: int16 array) =
     let xml = InstrumentalArrangement.Load(Path.Combine(AppContext.BaseDirectory, "project", sourceName))
     xml.MetaData.Tuning.SetExtendedStringCount(tuning.Length)
     tuning.CopyTo(xml.MetaData.Tuning.Strings, 0)
@@ -79,11 +79,7 @@ let addStandardArrangements count (project: DLCProject) =
 let buildProject targetPath config project =
     buildPackages targetPath config project |> Async.StartAsTask
 
-/// Reading extended range packages is not supported yet, so the magic is changed before the package is read.
-let private openPackage () =
-    let data = File.ReadAllBytes packagePath
-    "PSAR"B.CopyTo(data, 0)
-    PSARC.Read(new MemoryStream(data))
+let private openPackage () = PSARC.OpenFile packagePath
 
 let getEntry (psarc: PSARC) name =
     task {
@@ -112,14 +108,17 @@ let getManifestAttributes (psarc: PSARC) path =
         return Manifest.getSingletonAttributes manifest
     }
 
-let expectBuildError expected targetPath config project =
+let expectFailure expected (computation: Async<_>) =
     task {
-        let! result = buildPackages targetPath config project |> Async.Catch |> Async.StartAsTask
+        let! result = computation |> Async.Catch |> Async.StartAsTask
 
         match result with
         | Choice1Of2 _ -> failwith "Expected an error."
         | Choice2Of2 ex -> Expect.stringContains ex.Message expected "Correct error"
     }
+
+let expectBuildError expected targetPath config project =
+    buildPackages targetPath config project |> expectFailure expected
 
 let private targetPath = WithoutPlatformOrExtension(Path.Combine(buildDir, "test_v1"))
 
@@ -223,6 +222,11 @@ let tests =
             let path = Path.Combine(buildDir, "other_p.psarc")
             do! expectBuildError "_rsxr_p.psarc" (WithPlatformAndExtension path) config project
             Expect.isFalse (File.Exists path) "No file was created"
+        }
+
+        testTask "Standard package can't have the extended range ending" {
+            let! project = loadProject []
+            do! expectBuildError "can't end with _rsxr_p.psarc" (WithPlatformAndExtension packagePath) config project
         }
 
         testTask "XML file with another number of strings is refused" {
