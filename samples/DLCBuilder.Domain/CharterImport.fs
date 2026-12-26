@@ -17,6 +17,8 @@ type ImportedProject =
       AudioFile: string option
       ArtistName: SortableString option
       AlbumArtFile: string option
+      /// The font for the Japanese vocals.
+      FontFile: string option
       Tones: Tone list
       /// Keys and errors of the tones that can't be used.
       ToneErrors: (string * string) list
@@ -131,6 +133,8 @@ let import (projectPath: string) =
       AudioFile = audioFile
       ArtistName = artistName
       AlbumArtFile = tryGetFile project.SongInformation.CoverArtFile
+      // The font can't be used without the file with its glyphs
+      FontFile = tryGetFile (Some "lyrics.glyphs.xml") |> Option.bind (fun _ -> tryGetFile (Some "lyrics.dds"))
       Tones = tones |> List.choose (function Ok tone -> Some tone | Error _ -> None)
       ToneErrors = tones |> List.choose (function Error error -> Some error | Ok _ -> None)
       SongInformation = project.SongInformation }

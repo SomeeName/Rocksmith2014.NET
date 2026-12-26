@@ -100,6 +100,19 @@ let tests =
 
                 Expect.isFalse vocals.Japanese "Vocals are not Japanese")
 
+        testCase "Font next to the project is used for the Japanese vocals" <| fun _ ->
+            for files, hasFont in [ [ "lyrics.dds"; "lyrics.glyphs.xml" ], true; [ "lyrics.dds" ], false ] do
+                withProject "dotcharter" id (fun directory path ->
+                    for file in files do File.WriteAllText(Path.Combine(directory, file), "")
+
+                    let state, _ = Main.update (AddArrangements [| path |]) initialState
+                    let font = if hasFont then Some(Path.Combine(directory, "lyrics.dds")) else None
+
+                    Expect.sequenceEqual
+                        (state.Project.Arrangements |> List.choose Arrangement.pickVocals |> List.map _.CustomFont)
+                        [ None; font ]
+                        "Only the Japanese vocals can have the font")
+
         testCase "DotCharter project is added" <| fun _ ->
             withProject "dotcharter" id (fun _ path ->
                 let state, _ = Main.update (AddArrangements [| path |]) initialState
