@@ -402,6 +402,25 @@ let messageTests =
             Expect.hasLength refused.Project.Arrangements 5 "Sixth standard arrangement was not added"
             Expect.notEqual refused.Modal NoModal "Error is shown"
 
+        testCase "Added standard arrangement replaces an extended one as the main arrangement" <| fun _ ->
+            let getPriorities existing =
+                let state = { initialState with Project = { initialState.Project with Arrangements = [ Instrumental existing ] } }
+                let newState, _ = Main.update (AddArrangements [| "instrumental.xml" |]) state
+
+                newState.Project.Arrangements
+                |> List.choose Arrangement.pickInstrumental
+                |> List.map (fun inst -> inst.ExtendedStringCount, inst.Priority)
+
+            Expect.equal
+                (getPriorities { testLead with ExtendedStringCount = Some 7 })
+                [ None, ArrangementPriority.Main; Some 7, ArrangementPriority.Alternative ]
+                "Extended arrangement is now an alternative"
+
+            Expect.equal
+                (getPriorities testLead)
+                [ None, ArrangementPriority.Main; None, ArrangementPriority.Alternative ]
+                "Second standard arrangement is an alternative"
+
         testCase "AddArrangements keeps the same arrangement selected" <| fun _ ->
             let project = { initialState.Project with Arrangements = [ Vocals testVocals ] }
             let state = { initialState with Project = project; SelectedArrangementIndex = 0 }

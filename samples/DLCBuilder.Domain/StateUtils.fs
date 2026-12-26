@@ -181,13 +181,30 @@ let addArrangements fileNames (state: State) =
         | _ ->
             Ok arr
 
-    let mainArrangementExists newInst arrangements =
-        arrangements
-        |> List.choose Arrangement.pickInstrumental
-        |> List.exists (fun oldInst ->
-            newInst.RouteMask = oldInst.RouteMask
-            && newInst.Priority = oldInst.Priority
-            && oldInst.Priority = ArrangementPriority.Main)
+    let makeAlternative = function
+        | Instrumental inst -> Instrumental { inst with Priority = ArrangementPriority.Alternative }
+        | arr -> arr
+
+    // Prevents multiple main arrangements of the same type
+    let addInstrumental newInst arrangements =
+        let newArr = Instrumental newInst
+
+        let isSameMain = function
+            | Instrumental oldInst ->
+                newInst.RouteMask = oldInst.RouteMask
+                && newInst.Priority = oldInst.Priority
+                && oldInst.Priority = ArrangementPriority.Main
+            | _ ->
+                false
+
+        match List.tryFind isSameMain arrangements with
+        | None ->
+            newArr :: arrangements
+        // Without the mod, the game needs the standard arrangement as the main one
+        | Some oldMain when Arrangement.getGroup oldMain = ExtendedRange && Arrangement.getGroup newArr = StandardRange ->
+            newArr :: List.map (fun arr -> if isSameMain arr then makeAlternative arr else arr) arrangements
+        | Some _ ->
+            makeAlternative newArr :: arrangements
 
     let createErrorMsg (path: string) error =
         $"%s{Path.GetFileName path}:\n%s{error}"
@@ -198,9 +215,8 @@ let addArrangements fileNames (state: State) =
             match result with
             | Ok (arr, _) ->
                 match shouldInclude arrs arr with
-                | Ok (Instrumental inst) when mainArrangementExists inst arrs ->
-                    // Prevent multiple main arrangements of the same type
-                    Instrumental { inst with Priority = ArrangementPriority.Alternative } :: arrs, errors
+                | Ok (Instrumental inst) ->
+                    addInstrumental inst arrs, errors
                 | Ok arr ->
                     arr :: arrs, errors
                 | Error error ->
