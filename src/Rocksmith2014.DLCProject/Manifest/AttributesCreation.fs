@@ -106,16 +106,31 @@ let private convertPhraseIterations (sng: SNG) =
           StartTime = pi.StartTime
           EndTime = pi.EndTime })
 
+/// Returns the index of the low E string. An extended range arrangement has added strings below it.
+let private getLowEIndex (instrumental: Instrumental) =
+    match instrumental.ExtendedStringCount with
+    | None -> 0
+    | Some _ when instrumental.RouteMask = RouteMask.Bass -> 1
+    | Some count -> count - 6
+
+/// Returns the frets or fingers of the strings that a standard arrangement has.
+/// The chord templates in the manifest always have six strings, also for bass.
+let private getStandardStrings (instrumental: Instrumental) (values: int8 array) =
+    match instrumental.ExtendedStringCount with
+    | None -> values
+    | Some _ when instrumental.RouteMask = RouteMask.Bass -> Array.append values[1..4] [| -1y; -1y |]
+    | Some count -> Array.skip (count - 6) values
+
 /// Converts SNG chord templates into manifest chord templates.
-let private convertChordTemplates (sng: SNG) =
+let private convertChordTemplates (instrumental: Instrumental) (sng: SNG) =
     [| for id = 0 to sng.Chords.Length - 1 do
            let chord = sng.Chords[id]
 
            if String.notEmpty chord.Name && chord.Mask <> ChordMask.Arpeggio then
                { ChordId = int16 id
                  ChordName = chord.Name
-                 Fingers = chord.Fingers
-                 Frets = chord.Frets } |]
+                 Fingers = getStandardStrings instrumental chord.Fingers
+                 Frets = getStandardStrings instrumental chord.Frets } |]
 
 /// Returns a matching UI name for a section name.
 let private getSectionUIName (name: string) =
@@ -198,7 +213,11 @@ let private createDynamicVisualDensity (levels: int) (arrangement: Arrangement) 
     | Showlights _ -> failwith "I am Error."
 
 /// Converts XML arrangement properties into manifest arrangement properties.
-let private convertArrangementProperties (arrProps: XML.ArrangementProperties) (instrumental: Instrumental) =
+let private convertArrangementProperties (arrProps: XML.ArrangementProperties) (instrumental: Instrumental) (sng: SNG) =
+    // The value in the XML file may not take the added strings into account
+    if instrumental.ExtendedStringCount.IsSome then
+        arrProps.StandardTuning <- sng.MetaData.Tuning |> Array.forall ((=) 0s)
+
     // Apply optional override of the arrangement properties from the XML file
     instrumental.ArrangementProperties
     |> Option.iter (ArrangementPropertiesOverride.apply arrProps)
@@ -277,7 +296,7 @@ let private createChordMap (sng: SNG) =
     chords
 
 /// Creates a technique ID map.
-let private createTechniqueMap (sng: SNG) =
+let private createTechniqueMap (instrumental: Instrumental) (sng: SNG) =
     (* The structure of the map is the same as the chord map, but with technique IDs instead of chord IDs.
 
        In official files, the techniques of the last phrase iteration in a difficulty level seem to be missing,
@@ -294,7 +313,7 @@ let private createTechniqueMap (sng: SNG) =
             let techIds =
                 sng.Levels[lvl].Notes
                 |> Seq.filter (fun x -> x.Time > pi.StartTime && x.Time <= pi.EndTime) // Weird division into phrase iterations intentional
-                |> Seq.collect (Techniques.getTechniques sng)
+                |> Seq.collect (Techniques.getTechniques (getLowEIndex instrumental) sng)
                 |> Set.ofSeq
 
             if not techIds.IsEmpty then
@@ -378,7 +397,14 @@ let private initSongCommon (xmlMetaData: XML.MetaData) (project: DLCProject) (in
     attr.SongName <- project.Title.Value
     attr.SongNameSort <- getSortValue StringValidator.FieldType.Title project.Title
     attr.SongYear <- project.Year
-    attr.Tuning <- Tuning.FromArray(instrumental.Tuning) |> Some
+
+    match instrumental.ExtendedStringCount with
+    | Some _ ->
+        // The mod needs the same tuning here as in the SNG
+        attr.Tuning <- Some(Tuning.FromArray(sng.MetaData.Tuning))
+        attr.ExtendedRange <- Some ExtendedRangeMarker.Current
+    | None ->
+        attr.Tuning <- Some(Tuning.FromArray(instrumental.Tuning))
 
     attr
 
@@ -404,10 +430,10 @@ let private initSongComplete
         |> List.filter (fun t -> toneKeysUsed.Contains(t.Key))
         |> List.toArray
 
-    attr.ArrangementProperties <- Some(convertArrangementProperties xmlMetaData.ArrangementProperties instrumental)
+    attr.ArrangementProperties <- Some(convertArrangementProperties xmlMetaData.ArrangementProperties instrumental sng)
     attr.ArrangementType <- LanguagePrimitives.EnumToValue instrumental.Name
     attr.Chords <- createChordMap sng
-    attr.ChordTemplates <- convertChordTemplates sng
+    attr.ChordTemplates <- convertChordTemplates instrumental sng
     attr.LastConversionDateTime <- sng.MetaData.LastConversionDateTime
     attr.MaxPhraseDifficulty <- sng.Levels.Length - 1
     attr.PhraseIterations <- convertPhraseIterations sng
@@ -419,7 +445,7 @@ let private initSongComplete
     attr.SongOffset <- -sng.MetaData.StartTime
     attr.SongPartition <- partition
     attr.TargetScore <- 100_000
-    attr.Techniques <- createTechniqueMap sng
+    attr.Techniques <- createTechniqueMap instrumental sng
     attr.Tone_A <- getToneName 0 instrumental.Tones
     attr.Tone_B <- getToneName 1 instrumental.Tones
     attr.Tone_Base <- instrumental.BaseTone
