@@ -25,6 +25,7 @@
     <Compile Include="PropertiesReader.fs" />
     <Compile Include="StructureReader.fs" />
     <Compile Include="ArrangementReader.fs" />
+    <Compile Include="DotCharterProject.fs" />
     <Compile Include="CharterProject.fs" />
   </ItemGroup>
 

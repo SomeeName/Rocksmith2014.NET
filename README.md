@@ -40,7 +40,7 @@ Contains functionality for converting between wav, ogg and wem files, creating p
 
 ### Charter
 
-Contains functionality for reading project files of the chart editor [Charter](https://github.com/Lordszynencja/Charter).
+Contains functionality for reading project files of the chart editors [Charter](https://github.com/Lordszynencja/Charter) and DotCharter.
 
 ### Common
 

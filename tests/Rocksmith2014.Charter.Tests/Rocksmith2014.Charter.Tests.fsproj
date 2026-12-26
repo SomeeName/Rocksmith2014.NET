@@ -15,11 +15,12 @@
     <Compile Include="InstrumentalTests.fs" />
     <Compile Include="TuningTests.fs" />
     <Compile Include="ProjectTests.fs" />
+    <Compile Include="DotCharterTests.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="fixtures\*.rscp" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="fixtures\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

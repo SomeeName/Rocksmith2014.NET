@@ -16,6 +16,8 @@ let private MaxBendStep = 3m
 let isChord (sound: XElement) =
     sound.Name.LocalName = "soundChord" || isSet "chord" sound
 
+let getChordNotes (chord: XElement) = List.ofSeq (chord.Elements("chordNote"))
+
 let private readBendValues beats note =
     match tryAttribute "bendValues" note with
     | None | Some "" ->
@@ -142,7 +144,7 @@ type LevelReader(beats: Beat array, templates: ChordTemplate array, handShapes: 
     let readChord (element: XElement) =
         let time = startTime beats element
         let templateId = intAttribute "templateId" element
-        let chordNotes = List.ofSeq (element.Elements("chordNote"))
+        let chordNotes = getChordNotes element
 
         let template =
             match Array.tryItem templateId templates with
