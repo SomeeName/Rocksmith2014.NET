@@ -27,8 +27,8 @@
     <Compile Include="StructureReader.fs" />
     <Compile Include="ArrangementReader.fs" />
     <Compile Include="DcprojSounds.fs" />
-    <Compile Include="DcprojProject.fs" />
-    <Compile Include="CharterProject.fs" />
+    <Compile Include="Dcproj.fs" />
+    <Compile Include="ChartProject.fs" />
   </ItemGroup>
 
   <ItemGroup>

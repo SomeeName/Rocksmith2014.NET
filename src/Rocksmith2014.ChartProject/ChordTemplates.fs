@@ -1,4 +1,4 @@
-module internal Rocksmith2014.Charter.ChordTemplates
+module internal Rocksmith2014.ChartProject.ChordTemplates
 
 open System.Text.RegularExpressions
 open System.Xml.Linq

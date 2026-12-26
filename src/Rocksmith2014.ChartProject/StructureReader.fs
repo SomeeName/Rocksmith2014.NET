@@ -1,5 +1,5 @@
 /// Reads the sections, events and phrases of an arrangement.
-module internal Rocksmith2014.Charter.StructureReader
+module internal Rocksmith2014.ChartProject.StructureReader
 
 open System
 open System.Collections.Generic

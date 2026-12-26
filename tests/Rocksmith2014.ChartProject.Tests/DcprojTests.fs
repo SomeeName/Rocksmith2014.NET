@@ -2,7 +2,7 @@ module DcprojTests
 
 open Common
 open Expecto
-open Rocksmith2014.Charter
+open Rocksmith2014.ChartProject
 open Rocksmith2014.XML
 
 let private guitar = lazy (loadFixture "guitar-and-bass").Instrumentals[0]
@@ -154,7 +154,7 @@ let tests =
             Expect.hasLength (guitar.Value.Levels[0].Notes.FindAll(fun note -> note.Time = 4500)) 2 "There are two notes"
 
         testCase "Chord names are shown as in the chart editor" <| fun _ ->
-            let getNames (project: CharterProject) =
+            let getNames (project: ChartProject) =
                 project.Instrumentals[0].ChordTemplates |> Seq.map (fun template -> template.Name, template.DisplayName)
 
             Expect.sequenceEqual

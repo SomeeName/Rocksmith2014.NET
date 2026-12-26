@@ -1,5 +1,5 @@
 /// Charter saves most tunings by name.
-module internal Rocksmith2014.Charter.Tunings
+module internal Rocksmith2014.ChartProject.Tunings
 
 open System.Xml.Linq
 open ProjectXml

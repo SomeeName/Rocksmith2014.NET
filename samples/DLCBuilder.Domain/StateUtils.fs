@@ -356,7 +356,7 @@ let setAudioPath audioPath (project: DLCProject) =
         AudioPreviewFile = { project.AudioPreviewFile with Path = previewPath } }
 
 /// Adds the song information of imported projects that was not set before the import.
-let private addSongInformation (before: DLCProject) (imported: CharterImport.ImportedProject list) (project: DLCProject) =
+let private addSongInformation (before: DLCProject) (imported: ProjectImport.ImportedProject list) (project: DLCProject) =
     let pick getValue = imported |> List.tryPick (fun imported -> getValue imported.SongInformation)
     let importedKey = pick (fun info -> info.DLCKey |> Option.map StringValidator.dlcKey |> Option.bind Option.ofString)
 
@@ -380,7 +380,7 @@ let private addSongInformation (before: DLCProject) (imported: CharterImport.Imp
         AudioPreviewStartTime = project.AudioPreviewStartTime |> Option.orElse (pick (fun info -> info.PreviewStartTime)) }
 
 /// Adds the tones of imported projects, except when the project already has a tone with the same key.
-let private addImportedTones (imported: CharterImport.ImportedProject list) (state: State) =
+let private addImportedTones (imported: ProjectImport.ImportedProject list) (state: State) =
     let existingKeys = state.Project.Tones |> List.map (fun tone -> tone.Key) |> Set.ofList
 
     imported
@@ -389,7 +389,7 @@ let private addImportedTones (imported: CharterImport.ImportedProject list) (sta
     |> List.filter (fun tone -> not (existingKeys.Contains tone.Key))
     |> addTones false state
 
-let private addImportedFonts (imported: CharterImport.ImportedProject list) (project: DLCProject) =
+let private addImportedFonts (imported: ProjectImport.ImportedProject list) (project: DLCProject) =
     let setFont = function
         | Vocals ({ Japanese = true; CustomFont = None } as vocals) ->
             let font =
@@ -403,7 +403,7 @@ let private addImportedFonts (imported: CharterImport.ImportedProject list) (pro
 
     { project with Arrangements = List.map setFont project.Arrangements }
 
-let private addImportedAudio (imported: CharterImport.ImportedProject list) (state: State) =
+let private addImportedAudio (imported: ProjectImport.ImportedProject list) (state: State) =
     let audioFiles =
         imported
         |> List.choose (fun project -> project.AudioFile |> Option.map (fun path -> path, project.SongInformation))
@@ -438,18 +438,18 @@ let private addImportedAudio (imported: CharterImport.ImportedProject list) (sta
 
 /// Adds the arrangements from XML files and projects of chart editors.
 /// The song information, audio, album art and tones of the projects are used if they are not set already.
-let addArrangementsAndCharterProjects fileNames (state: State) =
-    let charterProjects, xmlFiles =
-        fileNames |> Array.partition CharterImport.isProjectFile
+let addArrangementsAndChartProjects fileNames (state: State) =
+    let chartProjects, xmlFiles =
+        fileNames |> Array.partition ProjectImport.isProjectFile
 
     let results =
-        charterProjects
+        chartProjects
         |> List.ofArray
         |> List.map (fun path ->
             try
-                Ok(CharterImport.import path)
+                Ok(ProjectImport.import path)
             with ex ->
-                let message = state.Localizer.Translate "CharterImportError"
+                let message = state.Localizer.Translate "ProjectImportError"
                 Error $"%s{Path.GetFileName path}:\n%s{message}\n%s{ex.Message}")
 
     let imported = results |> List.choose (function Ok project -> Some project | Error _ -> None)
@@ -491,11 +491,11 @@ let handleFilesDrop config paths =
         paths
         |> Seq.toArray
         |> Array.partition (fun x ->
-            CharterImport.isProjectFile x
+            ProjectImport.isProjectFile x
             || String.endsWith "xml" x
                && not (String.endsWith "tone2014.xml" x || String.endsWith "dlc.xml" x))
 
-    // The audio of a Charter project is only used if no audio file is set yet, so a dropped audio file has to be set first
+    // The audio of a chart project is only used if no audio file is set yet, so a dropped audio file has to be set first
     let audioFiles, other =
         other |> Array.partition (function HasExtension (".wav" | ".ogg" | ".wem" | ".flac") -> true | _ -> false)
 

@@ -1,6 +1,6 @@
 ﻿{
   "UnknownArrangementError": "非 Rocksmith 2014 编排。",
-  "CharterImportError": "无法导入编辑器项目。",
+  "ProjectImportError": "无法导入编辑器项目。",
   "ToneInProjectError": "无法使用项目中的音色“{0}”。",
   "EofExtVocalsFileError": "此人声文件无法使用。\n请使用文件名中不包含 '_EXT' 的常规 XML 文件。",
   "Select": "选择",

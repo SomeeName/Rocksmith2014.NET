@@ -1,4 +1,4 @@
-namespace Rocksmith2014.Charter
+namespace Rocksmith2014.ChartProject
 
 open System
 open System.IO
@@ -6,21 +6,21 @@ open System.Xml
 open System.Xml.Linq
 open Rocksmith2014.XML
 
-type CharterVocals =
+type ProjectVocals =
     { /// Can be empty.
       Name: string
       Vocals: ResizeArray<Vocal> }
 
 /// The contents of a project file of a chart editor: .rscp from Charter (https://github.com/Lordszynencja/Charter) or .dcproj.
-type CharterProject =
+type ChartProject =
     { /// The name of the audio file in the folder of the project.
       AudioFile: string option
       SongInformation: SongInformation
       Instrumentals: InstrumentalArrangement list
-      Vocals: CharterVocals list
+      Vocals: ProjectVocals list
       ShowLights: ResizeArray<ShowLight> }
 
-module CharterProject =
+module ChartProject =
     open ProjectXml
 
     [<Literal>]
@@ -121,7 +121,7 @@ module CharterProject =
             fail "The project does not have any beats."
 
         if isDcproj then
-            DcprojProject.rewrite beats project
+            Dcproj.rewrite beats project
 
         { AudioFile = childValue "musicFileName" project |> Option.ofString
           SongInformation = SongInformationReader.read project
@@ -136,13 +136,13 @@ module CharterProject =
           ShowLights = readShowLights beats project }
 
     /// Reads a project file and converts its arrangements like the chart editor does when it exports them.
-    /// Throws a CharterProjectException if the project can't be read.
+    /// Throws a ChartProjectException if the project can't be read.
     let load (path: string) =
         let document =
             try
                 use file = File.OpenRead path
                 XDocument.Load file
             with :? XmlException as ex ->
-                raise (CharterProjectException $"The project file is not valid XML: %s{ex.Message}")
+                raise (ChartProjectException $"The project file is not valid XML: %s{ex.Message}")
 
         readProject document.Root

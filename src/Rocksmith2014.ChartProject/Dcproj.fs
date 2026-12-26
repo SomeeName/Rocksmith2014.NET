@@ -1,6 +1,6 @@
 /// Projects with the extension .dcproj have the format of Charter with additions.
 /// This rewrites the additions, so that the project can be read in the same way as one from Charter.
-module internal Rocksmith2014.Charter.DcprojProject
+module internal Rocksmith2014.ChartProject.Dcproj
 
 open System
 open System.Xml.Linq

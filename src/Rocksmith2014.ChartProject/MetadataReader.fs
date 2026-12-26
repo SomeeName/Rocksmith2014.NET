@@ -1,5 +1,5 @@
 /// Reads the song information and the tuning of an arrangement.
-module internal Rocksmith2014.Charter.MetadataReader
+module internal Rocksmith2014.ChartProject.MetadataReader
 
 open System
 open System.Xml.Linq
@@ -19,7 +19,7 @@ let private setTuning (tuning: ChartTuning) (metadata: MetaData) =
     let maxCount = if isBass then 6 else Tuning.MaxLength
 
     if tuning.StringCount > maxCount then
-        fail $"%s{metadata.Arrangement}: arrangements with %i{tuning.StringCount} strings are not supported. You can leave the arrangement out by setting it to be ignored in Charter."
+        fail $"%s{metadata.Arrangement}: arrangements with %i{tuning.StringCount} strings are not supported. You can leave the arrangement out by setting it to be ignored in the chart editor."
 
     if tuning.StringCount > standardCount then
         metadata.Tuning.SetExtendedStringCount tuning.StringCount

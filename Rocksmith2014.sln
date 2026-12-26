@@ -98,9 +98,9 @@ Project("{6EC3EE1D-3C4E-46DD-8F32-0CC8E7565705}") = "Rocksmith2014.EOF.Tests", "
 EndProject
 Project("{F2A71F9B-5D33-465A-A702-920D77279786}") = "ProfileCleanerLib", "samples\ProfileCleanerLib\ProfileCleanerLib.fsproj", "{4C24D3C2-64E2-4574-9ED4-C4B0AB7C958C}"
 EndProject
-Project("{F2A71F9B-5D33-465A-A702-920D77279786}") = "Rocksmith2014.Charter", "src\Rocksmith2014.Charter\Rocksmith2014.Charter.fsproj", "{2470DACA-E2CD-48E2-9E38-CE3968EE1DAE}"
+Project("{F2A71F9B-5D33-465A-A702-920D77279786}") = "Rocksmith2014.ChartProject", "src\Rocksmith2014.ChartProject\Rocksmith2014.ChartProject.fsproj", "{2470DACA-E2CD-48E2-9E38-CE3968EE1DAE}"
 EndProject
-Project("{F2A71F9B-5D33-465A-A702-920D77279786}") = "Rocksmith2014.Charter.Tests", "tests\Rocksmith2014.Charter.Tests\Rocksmith2014.Charter.Tests.fsproj", "{0FC1EDEE-58EF-4106-A796-895468599031}"
+Project("{F2A71F9B-5D33-465A-A702-920D77279786}") = "Rocksmith2014.ChartProject.Tests", "tests\Rocksmith2014.ChartProject.Tests\Rocksmith2014.ChartProject.Tests.fsproj", "{0FC1EDEE-58EF-4106-A796-895468599031}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
